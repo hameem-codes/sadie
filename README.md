@@ -22,6 +22,18 @@ CMF trauma management spans complex anatomical zones (orbit, zygoma, mandible, m
 
 ---
 
+## 🩺 Immediate Post-Operative Trauma Rubric (Surgeon Review Pending)
+
+A separate, user-supplied **Immediate Post-Operative Maxillofacial Trauma Rubric** is documented at [`references/Rubrics/Immediate_PostOp_Maxillofacial_Trauma_Rubric.md`](references/Rubrics/Immediate_PostOp_Maxillofacial_Trauma_Rubric.md). It covers mandibular, ZMC/zygomatic arch, orbital, Le Fort, NOE, and frontal/panfacial fracture groups, with clinical and radiological assessment factors, three grade descriptors, and a PACU-to-Day-3 bedside red-flag checklist.
+
+The non-scoring capture contract is defined in [`schemas/immediate_postop_assessment_record.schema.json`](schemas/immediate_postop_assessment_record.schema.json). It stores attributed raw clinical/radiological observations and separate red-flag events; it deliberately has no grade, aggregate score, or PASS/FAIL fields.
+
+**This rubric is a draft pending surgeon approval.** It is a distinct immediate-postoperative workflow and does not silently replace the Phase 05 candidate rubric or the existing eight-domain evaluator. Until written clinical sign-off is recorded, the application may store/display the rubric and capture raw attributed observations, but must not assign clinical grades, calculate totals/means/overall PASS-FAIL, train a clinical model against it, or provide revision/treatment decisions from it. The worked scorecard in the source is example content, not patient data or validated ground truth.
+
+The source includes an example aggregate score (29/30, mean 2.90, "OPTIMAL / PASS"), which conflicts with ADRAB's current prohibition on unvalidated composite scores. This must be resolved explicitly with the surgeon before any aggregation is implemented.
+
+---
+
 ## 📐 Architecture & Pipeline
 
 ```mermaid
@@ -122,14 +134,19 @@ adrab/
 │   ├── candidate_rubrics/           # Multi-chapter surgical evidence tables
 │   ├── phase_05_candidate_rubric.csv # 8-domain CMF clinical evaluation rubric
 │   └── synthetic_cases/             # Diverse synthetic validation cases (CASE-SYN01 to SYN06)
-├── references/                      # Clinical reference notes & extraction logs
-├── reports/                         # Detailed milestone reports (Phase 01 through Phase 07F)
+├── references/
+│   ├── Rubrics/
+│   │   └── Immediate_PostOp_Maxillofacial_Trauma_Rubric.md # Surgeon-review-pending immediate post-op rubric
+│   └── Books/                        # Clinical reference notes & extraction logs
+├── reports/                         # Backend integration notes and milestone reports
+│   ├── immediate_postop_backend_integration_plan.md
 │   ├── phase_06c_integration_report.md
 │   ├── phase_07a_imaging_pipeline_report.md
 │   └── phase_07f_slicer_integration_readiness_report.md
 ├── schemas/
 │   ├── treatment_outcome_case.schema.json    # JSON Schema (Draft-07) for CMF case records
-│   └── imaging_evidence_output.schema.json   # JSON Schema for Slicer imaging evidence
+│   ├── imaging_evidence_output.schema.json   # JSON Schema for Slicer imaging evidence
+│   └── immediate_postop_observation.schema.json # Non-scoring post-op observation contract
 ├── scripts/
 │   └── slicer/                      # 3D Slicer executable integration scripts
 ├── src/
