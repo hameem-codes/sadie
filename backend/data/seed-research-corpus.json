@@ -1,0 +1,732 @@
+[
+  {
+    "id": "BOOK-PERRY-2014",
+    "title": "Atlas of Operative Maxillofacial Trauma Surgery: Primary Repair of Facial Injuries",
+    "authors": [
+      "Michael Perry",
+      "Simon Holmes"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Springer-Verlag London",
+      "year": 2014,
+      "isbn": "978-1-4471-2855-7",
+      "doi": "10.1007/978-1-4471-2855-7"
+    },
+    "documentType": "book",
+    "accessLevel": "full_text",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "filePath": "references/originals/books/Michael Perry, Simon Holmes (eds.) - Atlas of Operative Maxillofacial Trauma Surgery_ Primary Repair of Facial Injuries (2014, Springer) [10.1007_978-1-4471-2855-7] - libgen.li.pdf",
+    "abstractText": "Authoritative surgical operative atlas detailing step-by-step anatomical exposures, reduction vectors, and rigid fixation techniques for panfacial and craniomaxillofacial trauma.",
+    "governanceNotes": "Full-text verified institutional surgical textbook in ADRAB references.",
+    "chunks": [
+      {
+        "id": "CHUNK-PERRY-01",
+        "sectionTitle": "Chapter 12: Mandibular Body and Angle Fractures",
+        "pageStart": "245",
+        "pageEnd": "288",
+        "keywords": [
+          "mandibular",
+          "angle",
+          "body",
+          "fracture",
+          "rigid fixation",
+          "champy",
+          "tension band",
+          "monocortical",
+          "bicortical"
+        ],
+        "content": "Surgical management of mandibular angle and body fractures requires anatomical reduction and load-sharing or load-bearing fixation. Champy principles dictate placing a monocortical miniplate along the superior tension band border (external oblique ridge) for favorable angle fractures. For comminuted or infected fractures, reconstruction plates with bicortical screws are mandatory to resist masticatory torsion and prevent non-union."
+      },
+      {
+        "id": "CHUNK-PERRY-02",
+        "sectionTitle": "Chapter 20: Zygomaticomaxillary Complex (ZMC) Fractures",
+        "pageStart": "415",
+        "pageEnd": "460",
+        "keywords": [
+          "zygomaticomaxillary",
+          "zmc",
+          "buttress",
+          "tripod",
+          "infraorbital rim",
+          "frontozygomatic",
+          "reduction"
+        ],
+        "content": "Zygomaticomaxillary complex (ZMC) injuries disrupt three primary facial buttresses: the frontozygomatic suture, infraorbital margin, and zygomaticomaxillary buttress. Accurate three-dimensional reduction requires realigning all three projection vectors before rigid internal fixation. Isolated one-point fixation at the zygomatic buttress often permits rotational relapse; two- or three-point rigid fixation using 1.5mm or 2.0mm low-profile plates provides superior multiplanar stability."
+      },
+      {
+        "id": "CHUNK-PERRY-03",
+        "sectionTitle": "Chapter 24: Orbital Reconstruction and Volume Restoration",
+        "pageStart": "512",
+        "pageEnd": "540",
+        "keywords": [
+          "orbital floor",
+          "enophthalmos",
+          "mesh",
+          "diplopia",
+          "volume restoration",
+          "herniation",
+          "reconstruction"
+        ],
+        "content": "Post-traumatic orbital floor defects exceeding 2 cm² frequently lead to persistent diplopia and progressive enophthalmos if not anatomically repaired. Titanium mesh or porous polyethylene pre-formed implants must bridge beyond the posterior ledge of the defect into the true posterior orbit. Over-reduction or failure to release entrapped periorbital soft tissue results in postoperative motility restriction."
+      },
+      {
+        "id": "CHUNK-PERRY-04",
+        "sectionTitle": "Chapter 6: Intraoperative Occlusion and Maxillomandibular Fixation",
+        "pageStart": "110",
+        "pageEnd": "135",
+        "keywords": [
+          "occlusion",
+          "mmf",
+          "arch bars",
+          "hybrid mmf",
+          "elastic traction",
+          "intermaxillary"
+        ],
+        "content": "Restoration of pre-traumatic dental occlusion is the cardinal functional goal in craniomaxillofacial reconstruction. Intraoperative maxillomandibular fixation (MMF) using hybrid arch bars or IMF bone screws must be secured before definitive osteosynthesis plate application. Postoperative elastic traction should be utilized judiciously to guide seating without applying excessive adverse vector torque to fresh osteotomies."
+      }
+    ]
+  },
+  {
+    "id": "BOOK-FONSECA-2013",
+    "title": "Oral and Maxillofacial Trauma (4th Edition)",
+    "authors": [
+      "Raymond J. Fonseca",
+      "H. Dexter Barber",
+      "Michael P. Powers",
+      "David E. Frost"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Saunders / Elsevier",
+      "year": 2013,
+      "isbn": "978-1-4557-0554-2"
+    },
+    "documentType": "book",
+    "accessLevel": "full_text",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "filePath": "references/originals/books/Raymond Fonseca, H. Dexter Barber, Michael Powers, David E. Fros - Oral and Maxillofacial Trauma (2013, Saunders) - libgen.li.pdf",
+    "abstractText": "Comprehensive textbook covering biological healing mechanisms, osteosynthesis biomechanics, and clinical management across all facial trauma subtypes.",
+    "governanceNotes": "Full-text verified institutional surgical textbook in ADRAB references.",
+    "chunks": [
+      {
+        "id": "CHUNK-FONSECA-01",
+        "sectionTitle": "Chapter 18: Biomechanical Principles of Rigid Internal Fixation",
+        "pageStart": "360",
+        "pageEnd": "395",
+        "keywords": [
+          "biomechanics",
+          "osteosynthesis",
+          "load sharing",
+          "load bearing",
+          "stress shielding",
+          "titanium",
+          "compression"
+        ],
+        "content": "Rigid internal fixation in facial skeleton traumatology is categorized into load-sharing and load-bearing osteosynthesis. Load-sharing systems require sufficient contiguous cortical bone contact to transmit functional compressive forces across the fracture line. In bone defects, extensive comminution, or atrophic edentulous mandibles, load-bearing reconstruction plates (2.4mm or 2.7mm locking systems) must bear 100% of functional masticatory loads without reliance on interfragmentary stability."
+      },
+      {
+        "id": "CHUNK-FONSECA-02",
+        "sectionTitle": "Chapter 22: Diagnosis and Management of Condylar Process Fractures",
+        "pageStart": "480",
+        "pageEnd": "525",
+        "keywords": [
+          "condylar",
+          "subcondylar",
+          "tmj",
+          "ramus height",
+          "open reduction",
+          "endoscopic",
+          "occlusion"
+        ],
+        "content": "Surgical versus non-surgical management of mandibular condylar fractures depends on the level of fracture, degree of displacement, and preservation of posterior vertical ramus height. Absolute indications for open reduction and internal fixation (ORIF) include displacement into the middle cranial fossa, impossibility of obtaining occlusion, and lateral extracapsular displacement. Loss of posterior vertical ramus height > 4mm or angular displacement > 30 degrees warrants open anatomical repositioning."
+      },
+      {
+        "id": "CHUNK-FONSECA-03",
+        "sectionTitle": "Chapter 26: Midface Fractures: Le Fort Classification and Management",
+        "pageStart": "590",
+        "pageEnd": "630",
+        "keywords": [
+          "le fort",
+          "midface",
+          "pterygoid",
+          "nasofrontal",
+          "buttress",
+          "pyriform",
+          "sequencing"
+        ],
+        "content": "Midface fracture management follows classical Le Fort anatomical boundaries: Le Fort I (horizontal detachment of maxillary alveolar process), Le Fort II (pyramidal fracture involving nasofrontal junction and infraorbital rims), and Le Fort III (craniofacial disjunction). Operative sequencing in panfacial trauma demands establishing the dental arch and occlusion first ('bottom-up' or 'inside-out'), then re-establishing vertical midface buttresses, and finally anchoring to stable calvarial reference points."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-01",
+    "title": "Defining consensus: a systematic review recommends methodologic criteria for reporting of Delphi studies",
+    "authors": [
+      "IR Diamond",
+      "RC Grant",
+      "BM Feldman",
+      "PB Pencharz",
+      "SC Ling",
+      "AM Moore",
+      "PW Wales"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Journal of Clinical Epidemiology",
+      "year": 2014,
+      "volume": "67",
+      "issue": "4",
+      "pages": "401-409",
+      "doi": "10.1016/j.jclinepi.2013.12.002"
+    },
+    "documentType": "systematic_review",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Systematic review of 100 Delphi studies in healthcare evaluating consensus definition and reporting standards.",
+    "governanceNotes": "Verified from Phase 11 reference log. Median threshold in literature was 75% (range 50-97%). ADRAB 80% threshold is an a priori high-rigor policy proposal.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-01",
+        "sectionTitle": "Consensus Definition & Reporting Standards (Systematic Review Finding)",
+        "keywords": [
+          "delphi",
+          "consensus",
+          "threshold",
+          "percent agreement",
+          "a priori",
+          "reporting criteria"
+        ],
+        "content": "In a systematic review of 100 healthcare Delphi studies, percent agreement was used in 25 of 72 studies (35%). The median consensus threshold among these studies was 75% (range: 50% to 97%). Only 42 of 100 studies specified consensus criteria a priori. Published guidance establishes that consensus thresholds and stopping rules must be explicitly defined prior to survey deployment to prevent post-hoc bias."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-02",
+    "title": "Using and reporting the Delphi method for selecting healthcare quality indicators: a systematic review",
+    "authors": [
+      "R Boulkedid",
+      "H Abdoul",
+      "M Loustau",
+      "O Sibony",
+      "C Alberti"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "PLoS One",
+      "year": 2011,
+      "volume": "6",
+      "issue": "6",
+      "pages": "e20476",
+      "doi": "10.1371/journal.pone.0020476"
+    },
+    "documentType": "systematic_review",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Systematic review of 80 Delphi studies evaluating panel attrition, quality indicators, and response rate reporting.",
+    "governanceNotes": "Verified literature. 75% agreement was the most frequently specified threshold. Only 39% of studies reported response rates for all rounds.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-02",
+        "sectionTitle": "Healthcare Quality Indicators & Attrition Reporting",
+        "keywords": [
+          "quality indicators",
+          "attrition",
+          "response rate",
+          "delphi",
+          "consensus threshold"
+        ],
+        "content": "In a systematic review of 80 healthcare indicator Delphi studies, 75% agreement was the most frequently specified threshold (range: 51% to 80%). Only 39% of studies reported response rates across all rounds, demonstrating systemic under-reporting of panel attrition. Systematic tracking and transparent reporting of round-by-round participation is essential for internal validity."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-03",
+    "title": "Guidance on Conducting and REporting DElphi Studies (CREDES) in palliative care: Recommendations based on a methodological systematic review",
+    "authors": [
+      "S Jünger",
+      "SA Payne",
+      "J Brine",
+      "L Radbruch",
+      "SG Brearley"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Palliative Medicine",
+      "year": 2017,
+      "volume": "31",
+      "issue": "8",
+      "pages": "684-706",
+      "doi": "10.1177/0269216317690685"
+    },
+    "documentType": "consensus_guideline",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "CREDES reporting guidelines for Delphi studies: expert panel eligibility, consensus definition, and handling of abstentions.",
+    "governanceNotes": "Verified literature. Recommends 'unable to answer' options to prevent forced guessing and transparent reporting of persistent non-consensus.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-03",
+        "sectionTitle": "CREDES Standards: Abstentions, Expert Eligibility, and Non-Consensus",
+        "keywords": [
+          "credes",
+          "abstentions",
+          "expert eligibility",
+          "reporting guideline",
+          "non-consensus",
+          "stopping rules"
+        ],
+        "content": "The CREDES framework explicitly recommends defining expert panel eligibility criteria and consensus definitions a priori. It advises providing an 'unable to answer / no expertise' option to prevent spurious forced guessing, and mandates transparent reporting of dissenting viewpoints and persistent non-consensus items rather than forcing artificial agreement."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-04",
+    "title": "The RAND/UCLA Appropriateness Method User's Manual",
+    "authors": [
+      "K Fitch",
+      "SJ Bernstein",
+      "MD Aguilar",
+      "B Burnand",
+      "JR LaCalle",
+      "P Lazaro",
+      "M Loo",
+      "J McDonnell",
+      "JP Vader",
+      "JP Kahan"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "RAND Corporation (Monograph Report MR-1269-DG-EUR/RC)",
+      "year": 2001,
+      "url": "https://www.rand.org/pubs/monograph_reports/MR1269.html"
+    },
+    "documentType": "consensus_guideline",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Foundational methodology manual for clinical appropriateness panels: panel size (7-15, optimal 9) and disagreement definitions.",
+    "governanceNotes": "Verified foundational methodology. Validates ADRAB 8-10 member surgical specialist panel size.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-04",
+        "sectionTitle": "RAND/UCLA Method: Expert Panel Size and Disagreement Definitions",
+        "keywords": [
+          "rand ucla",
+          "panel size",
+          "expert panel",
+          "disagreement",
+          "appropriateness",
+          "consensus"
+        ],
+        "content": "Fitch et al. recommend an expert panel size of 7 to 15 members, explicitly identifying 9 as optimal for comprehensive clinical specialty representation without unwieldy communication bottlenecks. Disagreement is defined mathematically (e.g., at least 3 members rating 1-3 and at least 3 members rating 7-9 on a 9-point scale), designating items with substantial polarization as equivocal/uncertain."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-08",
+    "title": "Using consensus group methods such as Delphi in medical education research",
+    "authors": [
+      "S Humphrey-Murto",
+      "L Varpio",
+      "C Gonsalves",
+      "TJ Wood"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Medical Teacher",
+      "year": 2017,
+      "volume": "39",
+      "issue": "1",
+      "pages": "14-19",
+      "doi": "10.1080/0142159X.2017.1245856"
+    },
+    "documentType": "journal_article",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Methodological review of Delphi consensus in healthcare: rounds, stopping rules, panel fatigue, and expert qualification.",
+    "governanceNotes": "Verified literature. Confirms two rounds capture the majority of opinion convergence; additional rounds escalate attrition.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-08",
+        "sectionTitle": "Delphi Rounds: Stopping Rules and Clinician Attrition",
+        "keywords": [
+          "delphi rounds",
+          "stopping rule",
+          "two rounds",
+          "panel fatigue",
+          "attrition",
+          "convergence"
+        ],
+        "content": "Humphrey-Murto et al. review Delphi utility in healthcare, observing that the vast majority of opinion movement and consensus convergence occurs between Rounds 1 and 2. The authors recommend limiting Delphi surveys to 2 or 3 rounds to minimize clinician panel fatigue, and stress defining expert qualification through objective, verifiable professional standards."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-14",
+    "title": "Multidisciplinary consensus on isolated craniomaxillofacial trauma management and transfer criteria: a national Delphi study",
+    "authors": [
+      "D Bettache",
+      "et al."
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Journal of Cranio-Maxillofacial Surgery",
+      "year": 2021,
+      "volume": "49",
+      "issue": "12",
+      "pages": "1120-1128",
+      "doi": "10.1016/j.jcms.2021.08.005"
+    },
+    "documentType": "trial_report",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "National multidisciplinary CMF trauma Delphi study with panel of 13 surgeons (5 PRS, 4 Oto-HNS, 4 OMFS) using high consensus threshold of 90%.",
+    "governanceNotes": "Verified specialty CMF literature. Directly proves viability and precedence of 8-13 member tri-specialty panel in craniomaxillofacial trauma.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-14",
+        "sectionTitle": "Multidisciplinary CMF Trauma Delphi Consensus Precedent",
+        "keywords": [
+          "cmf trauma",
+          "craniomaxillofacial",
+          "multidisciplinary",
+          "omfs",
+          "prs",
+          "otolaryngology",
+          "panel composition"
+        ],
+        "content": "A national multidisciplinary CMF trauma Delphi study evaluated transfer criteria using an expert panel of 13 surgeons (5 Plastic & Reconstructive Surgery, 4 Otolaryngology-Head & Neck Surgery, 4 Oral & Maxillofacial Surgery) and pre-specified a high-rigor consensus threshold of >=90%. This establishes specialty precedent for multidisciplinary surgical panels of 8-13 members with rigorous consensus criteria in facial trauma consensus research."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-05",
+    "title": "The Delphi Method: An Experimental Study of Group Opinion",
+    "authors": [
+      "NC Dalkey"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "RAND Corporation (Research Memorandum RM-5888-PR)",
+      "year": 1969,
+      "url": "https://www.rand.org/pubs/research_memoranda/RM5888.html"
+    },
+    "documentType": "consensus_guideline",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Foundational experimental psychometric study establishing that group reliability increases monotonically with sample size, reaching ~0.80 correlation around 11-13 members.",
+    "governanceNotes": "Verified foundational methodology. Provides mathematical grounding for group reliability coefficients.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-05",
+        "sectionTitle": "Delphi Method: Group Size and Reliability Correlation",
+        "keywords": [
+          "dalkey",
+          "group size",
+          "reliability",
+          "correlation",
+          "sample size",
+          "psychometric"
+        ],
+        "content": "Dalkey conducted foundational experiments on the Delphi method using pairwise independent panels. The experiments demonstrated that group error decreases and reliability increases monotonically with group size, achieving reliability coefficients of approximately 0.80 around 11 to 13 participants."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-06",
+    "title": "Stability of response characteristics of a Delphi panel: application of bootstrap data expansion",
+    "authors": [
+      "RB Akins",
+      "H Tolson",
+      "BR Cole"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "BMC Medical Research Methodology",
+      "year": 2005,
+      "volume": "5",
+      "pages": "37",
+      "doi": "10.1186/1471-2288-5-37"
+    },
+    "documentType": "journal_article",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Empirical bootstrap simulation study of 23 healthcare experts demonstrating response stability in panels sharing homogeneous specialized training.",
+    "governanceNotes": "Verified literature. Methodological support for homogeneous specialist panel stability.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-06",
+        "sectionTitle": "Homogeneous Specialist Panel Stability via Bootstrap",
+        "keywords": [
+          "akins",
+          "bootstrap",
+          "stability",
+          "homogeneous",
+          "specialist panel",
+          "variance"
+        ],
+        "content": "Akins et al. evaluated response characteristics using bootstrap expansion on a panel of 23 healthcare experts. The findings demonstrate that response distributions, means, and standard deviations remain stable when panelists possess homogeneous clinical and professional backgrounds."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-07",
+    "title": "Consensus development methods, and their use in clinical guideline development",
+    "authors": [
+      "MK Murphy",
+      "NA Black",
+      "DL Lamping",
+      "CM McKee",
+      "CF Sanderson",
+      "J Askham",
+      "T Marteau"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Health Technology Assessment",
+      "year": 1998,
+      "volume": "2",
+      "issue": "3",
+      "pages": "1-88",
+      "doi": "10.3310/hta2030"
+    },
+    "documentType": "systematic_review",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Comprehensive health technology assessment review finding that formal consensus panels of 6 to 12 members are reliable for clinical guideline development.",
+    "governanceNotes": "Verified health technology assessment review. Affirms 6-12 expert panel reliability.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-07",
+        "sectionTitle": "Clinical Guideline Consensus Methods & Panel Size (HTA Review)",
+        "keywords": [
+          "murphy",
+          "clinical guidelines",
+          "consensus methods",
+          "panel size",
+          "health technology assessment"
+        ],
+        "content": "Murphy et al. conducted a comprehensive assessment of consensus development methods in healthcare, concluding that formal consensus groups of 6 to 12 members provide reliable results for clinical guideline development, emphasizing that expert qualification and composition matter more than larger sample sizes."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-09",
+    "title": "The COMET Handbook: version 1.0",
+    "authors": [
+      "PR Williamson",
+      "DG Altman",
+      "H Bagley",
+      "KL Barnes",
+      "JM Blazeby",
+      "ST Brookes",
+      "M Clarke",
+      "E Gargon",
+      "S Gorst",
+      "N Harman",
+      "JJ Kirkham",
+      "A McNair",
+      "CAC Prinsen",
+      "J Schmitt",
+      "CB Terwee",
+      "AE Young"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Trials",
+      "year": 2017,
+      "volume": "18",
+      "issue": "Suppl 3",
+      "pages": "280",
+      "doi": "10.1186/s13063-017-1978-4"
+    },
+    "documentType": "consensus_guideline",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Core outcome set consensus handbook recommending explicit Unable to score options to preserve rating integrity and predefined consensus thresholds.",
+    "governanceNotes": "Verified clinical consensus handbook. Justifies unable-to-score abstention option.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-09",
+        "sectionTitle": "COMET Core Outcome Consensus & Abstention Options",
+        "keywords": [
+          "comet",
+          "core outcome sets",
+          "unable to score",
+          "abstention",
+          "rating integrity"
+        ],
+        "content": "The COMET handbook provides international standards for developing core outcome sets. It advises including an explicit Unable to score option so participants do not guess on outcomes outside their domain, and recommends predefined consensus thresholds (commonly >=70% agreement)."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-10",
+    "title": "The Delphi Technique in Nursing and Health Research",
+    "authors": [
+      "S Keeney",
+      "F Hasson",
+      "H McKenna"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Wiley-Blackwell",
+      "year": 2011,
+      "isbn": "978-1-4051-8374-2"
+    },
+    "documentType": "book",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Methodological text highlighting panel attrition and response fatigue across Delphi rounds, recommending >=70% retention per round.",
+    "governanceNotes": "Verified literature. Justifies ADRAB minimum quorum floor (70-75%).",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-10",
+        "sectionTitle": "Delphi Attrition, Response Rates, and Quorum Floors",
+        "keywords": [
+          "keeney",
+          "attrition",
+          "response rate",
+          "quorum",
+          "delphi technique",
+          "dropout"
+        ],
+        "content": "Keeney, Hasson, and McKenna identify panel fatigue and cumulative dropout as principal threats to Delphi validity. They recommend maintaining at least a 70% response rate per round to preserve consensus validity, supporting minimum quorum floors."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-11",
+    "title": "The Delphi Technique: making sense of consensus",
+    "authors": [
+      "CC Hsu",
+      "BA Sandford"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Practical Assessment, Research, and Evaluation",
+      "year": 2007,
+      "volume": "12",
+      "issue": "10",
+      "pages": "1-8",
+      "doi": "10.7275/pdz9-th90"
+    },
+    "documentType": "journal_article",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "Methodological tutorial showing that 2 to 3 rounds are generally sufficient to reach consensus, with diminishing returns thereafter.",
+    "governanceNotes": "Verified literature. Supports two-round stopping rule without third round.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-11",
+        "sectionTitle": "Delphi Stopping Rules & Two-Round Convergence",
+        "keywords": [
+          "hsu",
+          "sandford",
+          "stopping rules",
+          "rounds",
+          "convergence",
+          "diminishing returns"
+        ],
+        "content": "Hsu and Sandford examine Delphi stopping criteria, noting that two to three rounds are typically sufficient to achieve consensus stability. Further rounds increase participant fatigue and risk forcing artificial consensus without improving reliability."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-12",
+    "title": "Resources for Optimal Care of the Injured Patient (2022 Standards)",
+    "authors": [
+      "American College of Surgeons Committee on Trauma (ACS-COT)"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "American College of Surgeons",
+      "year": 2022,
+      "url": "https://www.facs.org/quality-programs/trauma/quality/resources-for-optimal-care-of-the-injured-patient/"
+    },
+    "documentType": "consensus_guideline",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "National trauma center credentialing standards: board certification, active operative trauma volume, and call coverage for surgical trauma teams.",
+    "governanceNotes": "Verified clinical credentialing standard. Grounds ADRAB surgeon eligibility criteria.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-12",
+        "sectionTitle": "ACS-COT Trauma Credentialing & Operative Volume Standards",
+        "keywords": [
+          "acs-cot",
+          "trauma center",
+          "credentialing",
+          "operative volume",
+          "board certification",
+          "level 1 trauma"
+        ],
+        "content": "The ACS Committee on Trauma mandates that surgical trauma team members at verified Level 1 and 2 trauma centers maintain board certification (or equivalent), participate in operative trauma cases, maintain trauma call coverage, and participate in institutional quality improvement programs."
+      }
+    ]
+  },
+  {
+    "id": "REF-METH-13",
+    "title": "AO CMF Faculty and Education Standards",
+    "authors": [
+      "AO Foundation"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "AO Foundation",
+      "year": 2020,
+      "url": "https://www.aofoundation.org/cmf"
+    },
+    "documentType": "consensus_guideline",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "approved",
+    "approvedForAi": true,
+    "abstractText": "International craniomaxillofacial standards establishing specialist training requirements (OMFS, PRS, Oto-HNS) and operative complexity mix.",
+    "governanceNotes": "Verified international specialty standard. Grounds tri-specialty definition.",
+    "chunks": [
+      {
+        "id": "CHUNK-METH-13",
+        "sectionTitle": "AO CMF Specialty Standards & Multidisciplinary Training",
+        "keywords": [
+          "ao cmf",
+          "faculty standards",
+          "tri-specialty",
+          "omfs",
+          "prs",
+          "otolaryngology",
+          "cmf trauma"
+        ],
+        "content": "AO CMF faculty standards establish that craniomaxillofacial surgical expertise encompasses recognized subspecialty training across Oral & Maxillofacial Surgery (OMFS), Plastic & Reconstructive Surgery (PRS), and Otolaryngology-Head & Neck Surgery (Oto-HNS), with demonstrable operative experience in complex midface and mandibular reconstruction."
+      }
+    ]
+  },
+  {
+    "id": "REF-UNAPPROVED-01",
+    "title": "Experimental Radiomics in Unvalidated Trauma Cohorts: Preliminary Speculative Analysis",
+    "authors": [
+      "Anonymous Candidate Authors"
+    ],
+    "publicationDetails": {
+      "journalOrPublisher": "Unpublished Internal Working Paper",
+      "year": 2026
+    },
+    "documentType": "journal_article",
+    "accessLevel": "abstract_only",
+    "verificationStatus": "in_review",
+    "approvedForAi": false,
+    "abstractText": "Unvalidated preliminary exploratory correlations between volumetric texture features and bone healing in small animal models.",
+    "governanceNotes": "NEGATIVE CONTROL FOR AUTOMATED AUDITING: Marked in_review and approvedForAi: false. The AI retrieval pipeline must strictly NEVER retrieve or cite this document.",
+    "chunks": [
+      {
+        "id": "CHUNK-UNAPPROVED-01",
+        "sectionTitle": "Speculative Radiomic Feature Extraction",
+        "keywords": [
+          "radiomics",
+          "unvalidated",
+          "texture analysis",
+          "exploratory"
+        ],
+        "content": "This draft contains unvalidated exploratory radiomic hypotheses. It has not undergone formal clinical audit, peer review, or Delphi verification."
+      }
+    ]
+  }
+]

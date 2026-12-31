@@ -1,0 +1,930 @@
+[
+  {
+    "id": "case-101",
+    "caseNumber": "MX-2026-0891",
+    "patientName": "Eleanor Vance-Cole",
+    "patientId": "MRN-884129",
+    "age": 26,
+    "gender": "Female",
+    "procedure": "Bimaxillary Osteotomy",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "completed",
+    "lastUpdated": "Today, 09:30 AM",
+    "surgeryDate": "2026-08-28",
+    "primarySurgeon": "Dr. Evelyn Vance, MD, DDS",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-1",
+    "isShared": true,
+    "needsAttention": false,
+    "notes": "Maxillary advancement 4.5mm with impaction; mandibular setback with bilateral counter-clockwise rotation.",
+    "measurements": [
+      {
+        "id": "m-1",
+        "name": "SNA Angle",
+        "landmark": "S-N-A",
+        "preOp": 77.2,
+        "postOp": 82.1,
+        "change": 4.9,
+        "unit": "°",
+        "expectedRange": [
+          80,
+          84
+        ],
+        "status": "within-norm",
+        "category": "Skeletal",
+        "notes": "Advancement executed within 0.2mm of CAD/CAM splint"
+      },
+      {
+        "id": "m-2",
+        "name": "SNB Angle",
+        "landmark": "S-N-B",
+        "preOp": 83.5,
+        "postOp": 79.4,
+        "change": -4.1,
+        "unit": "°",
+        "expectedRange": [
+          78,
+          82
+        ],
+        "status": "within-norm",
+        "category": "Skeletal",
+        "notes": "BSSO setback stable"
+      },
+      {
+        "id": "m-3",
+        "name": "ANB Difference",
+        "landmark": "A-N-B",
+        "preOp": -6.3,
+        "postOp": 2.7,
+        "change": 9,
+        "unit": "°",
+        "expectedRange": [
+          1.5,
+          3.5
+        ],
+        "status": "within-norm",
+        "category": "Skeletal",
+        "notes": "Skeletal Class III fully corrected to Class I"
+      },
+      {
+        "id": "m-4",
+        "name": "Overjet",
+        "landmark": "U1 to L1 horizontal",
+        "preOp": -4.2,
+        "postOp": 2.1,
+        "change": 6.3,
+        "unit": "mm",
+        "expectedRange": [
+          1.5,
+          2.5
+        ],
+        "status": "within-norm",
+        "category": "Dental",
+        "notes": "Ideal incisal relationship achieved"
+      },
+      {
+        "id": "m-5",
+        "name": "Overbite",
+        "landmark": "U1 to L1 vertical",
+        "preOp": 0.5,
+        "postOp": 1.8,
+        "change": 1.3,
+        "unit": "mm",
+        "expectedRange": [
+          1,
+          2.5
+        ],
+        "status": "within-norm",
+        "category": "Dental",
+        "notes": "Positive anterior overlap restored"
+      },
+      {
+        "id": "m-6",
+        "name": "Nasolabial Angle",
+        "landmark": "Col-Sn-Ls",
+        "preOp": 89,
+        "postOp": 104.2,
+        "change": 15.2,
+        "unit": "°",
+        "expectedRange": [
+          95,
+          110
+        ],
+        "status": "within-norm",
+        "category": "Soft Tissue",
+        "notes": "Aesthetic subnasale projection"
+      },
+      {
+        "id": "m-7",
+        "name": "Oropharyngeal Airway Vol.",
+        "landmark": "PNS-Epiglottis",
+        "preOp": 12.8,
+        "postOp": 16.4,
+        "change": 3.6,
+        "unit": "cm³",
+        "expectedRange": [
+          14,
+          22
+        ],
+        "status": "within-norm",
+        "category": "Airway",
+        "notes": "Significantly reduced OSA risk index"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-1",
+        "findingTitle": "Skeletal Midline Alignment",
+        "findingDescription": "Anterior nasal spine (ANS) and menton (Me) deviate by <0.4mm from the true sagittal plane (N-Ba).",
+        "rubricCode": "RUB-SYM-01",
+        "rubricRule": "Craniofacial Symmetry Tolerance <= 1.5mm",
+        "radiographicSource": "Coronal CBCT slice #142 & 3D Surface Mesh",
+        "confidence": 98.2,
+        "impact": "positive"
+      },
+      {
+        "id": "ev-2",
+        "findingTitle": "Bimaxillary Hardware Rigidity",
+        "findingDescription": "4-hole L-plates at piriform aperture and 2.0mm bicortical screws at ramus intact without micro-motion.",
+        "rubricCode": "RUB-FIX-03",
+        "rubricRule": "Osteosynthesis Fixation Stability",
+        "radiographicSource": "3D Volume Rendering & Axial Slice #88",
+        "confidence": 97.4,
+        "impact": "positive"
+      },
+      {
+        "id": "ev-3",
+        "findingTitle": "Condylar Seating Integrity",
+        "findingDescription": "Bilateral condyles centered in glenoid fossae without superior or posterior displacement.",
+        "rubricCode": "RUB-TMJ-02",
+        "rubricRule": "Centric Relation Condyle Position Tolerance < 1.0mm",
+        "radiographicSource": "Axial & Sagittal TMJ Reconstructions",
+        "confidence": 95.1,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-1",
+        "name": "PostOp_CBCT_FullSkull_0.4mm.nii.gz",
+        "type": "CBCT",
+        "size": "142 MB",
+        "uploadDate": "2026-09-02",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      },
+      {
+        "id": "f-2",
+        "name": "PostOp_Lateral_Ceph_HighRes.dcm",
+        "type": "Cephalometric X-ray",
+        "size": "18 MB",
+        "uploadDate": "2026-09-02",
+        "url": "/imaging/ceph.png",
+        "viewType": "xray",
+        "isKeyImaging": true
+      },
+      {
+        "id": "f-3",
+        "name": "PreOp_Virtual_Surgical_Plan.stl",
+        "type": "CT 3D",
+        "size": "44 MB",
+        "uploadDate": "2026-08-20",
+        "url": "/imaging/vsp.png",
+        "viewType": "3d"
+      },
+      {
+        "id": "f-4",
+        "name": "Intraoral_Occlusion_PostOp_6w.ply",
+        "type": "Intraoral Scan",
+        "size": "28 MB",
+        "uploadDate": "2026-10-02",
+        "url": "/imaging/scan.png",
+        "viewType": "3d"
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-102",
+    "caseNumber": "MX-2026-0892",
+    "patientName": "Julian Hayes",
+    "patientId": "MRN-491024",
+    "age": 34,
+    "gender": "Male",
+    "procedure": "Mandibular Reconstruction (Fibula)",
+    "stage": "Intermediate (6 Months)",
+    "status": "completed",
+    "lastUpdated": "Yesterday, 04:15 PM",
+    "surgeryDate": "2026-04-12",
+    "primarySurgeon": "Dr. Marcus Sterling, DMD",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-2",
+    "isShared": true,
+    "needsAttention": false,
+    "notes": "Post-ameloblastoma segmental resection right hemimandible reconstructed with vascularized fibula flap and patient-specific CAD/CAM titanium plate.",
+    "measurements": [
+      {
+        "id": "m-201",
+        "name": "Gonial Angle Symmetry",
+        "landmark": "Ar-Go-Me",
+        "preOp": 138,
+        "postOp": 122.4,
+        "change": -15.6,
+        "unit": "°",
+        "expectedRange": [
+          118,
+          126
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      },
+      {
+        "id": "m-202",
+        "name": "Fibula Segment Length",
+        "landmark": "Osteotomy Gap",
+        "preOp": 0,
+        "postOp": 68.2,
+        "change": 68.2,
+        "unit": "mm",
+        "expectedRange": [
+          65,
+          72
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      },
+      {
+        "id": "m-203",
+        "name": "Bone Bridge Density",
+        "landmark": "HU Mean at Docking Site",
+        "preOp": 120,
+        "postOp": 850,
+        "change": 730,
+        "unit": "mm",
+        "expectedRange": [
+          700,
+          1100
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      },
+      {
+        "id": "m-204",
+        "name": "Vertical Crestal Height",
+        "landmark": "Alveolar Crest to Basal Border",
+        "preOp": 9,
+        "postOp": 14.5,
+        "change": 5.5,
+        "unit": "mm",
+        "expectedRange": [
+          13,
+          18
+        ],
+        "status": "within-norm",
+        "category": "Dental"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-201",
+        "findingTitle": "Complete Cortical Bridging",
+        "findingDescription": "Proximal and distal osteotomies show high-attenuation trabecular connectivity at 6-month CT.",
+        "rubricCode": "RUB-REC-01",
+        "rubricRule": "Bony Union in Vascularized Flap >= Grade III",
+        "radiographicSource": "High-Res Multiplanar CT Reconstruction",
+        "confidence": 94.8,
+        "impact": "positive"
+      },
+      {
+        "id": "ev-202",
+        "findingTitle": "Slight Inferior Border Contour Step",
+        "findingDescription": "0.9mm minor contour step at the distal osteotomy junction near parasymphysis.",
+        "rubricCode": "RUB-CON-04",
+        "rubricRule": "Contour Discontinuity Tolerance <= 1.2mm",
+        "radiographicSource": "3D Mandibular Volume Model",
+        "confidence": 89.2,
+        "impact": "neutral"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-201",
+        "name": "6Mo_Followup_Neck_Mandible_CT.dcm",
+        "type": "CT 3D",
+        "size": "210 MB",
+        "uploadDate": "2026-10-01",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      },
+      {
+        "id": "f-202",
+        "name": "Panoramic_Radiograph_6Mo.png",
+        "type": "Panoramic",
+        "size": "12 MB",
+        "uploadDate": "2026-10-01",
+        "url": "/imaging/pano.png",
+        "viewType": "xray"
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-103",
+    "caseNumber": "MX-2026-0893",
+    "patientName": "Maya Lin-Patel",
+    "patientId": "MRN-330198",
+    "age": 21,
+    "gender": "Female",
+    "procedure": "Le Fort I Osteotomy",
+    "stage": "Immediate Post-Op (24-48h)",
+    "status": "processing",
+    "lastUpdated": "12 mins ago",
+    "surgeryDate": "2026-10-10",
+    "primarySurgeon": "Dr. Evelyn Vance, MD, DDS",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-1",
+    "isShared": false,
+    "needsAttention": true,
+    "attentionReason": "Radiographic segmentation is currently processing 840 axial CT slices.",
+    "notes": "Maxillary down-fracture, impaction 3.0mm, advancement 3.5mm for anterior open bite correction.",
+    "measurements": [
+      {
+        "id": "m-301",
+        "name": "Overbite Correction",
+        "landmark": "Incisal overlap",
+        "preOp": -3.5,
+        "postOp": 1.5,
+        "change": 5,
+        "unit": "mm",
+        "expectedRange": [
+          1,
+          2.5
+        ],
+        "status": "within-norm",
+        "category": "Dental"
+      },
+      {
+        "id": "m-302",
+        "name": "Maxillary Posterior Impaction",
+        "landmark": "U6 vertical to Palatal Plane",
+        "preOp": 24.2,
+        "postOp": 21,
+        "change": -3.2,
+        "unit": "mm",
+        "expectedRange": [
+          20,
+          22.5
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [],
+    "files": [
+      {
+        "id": "f-301",
+        "name": "PostOp_Immediate_CBCT_Scan.dcm",
+        "type": "CBCT",
+        "size": "168 MB",
+        "uploadDate": "2026-10-11",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-104",
+    "caseNumber": "MX-2026-0894",
+    "patientName": "Liam O'Connor",
+    "patientId": "MRN-721099",
+    "age": 29,
+    "gender": "Male",
+    "procedure": "ZMC Fracture Repair",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "failed",
+    "lastUpdated": "2 hours ago",
+    "surgeryDate": "2026-08-30",
+    "primarySurgeon": "Dr. Tariq Al-Mansoor, DDS",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-4",
+    "isShared": true,
+    "needsAttention": true,
+    "attentionReason": "Motion artifact detected in orbital floor CT; automated landmark detection aborted at Infraorbital Margin (IOM). Manual landmark pin or rescan recommended.",
+    "notes": "Left zygomaticomaxillary complex fracture with orbital floor entrapment. 3-point open reduction and internal fixation.",
+    "measurements": [],
+    "evidence": [],
+    "files": [
+      {
+        "id": "f-401",
+        "name": "Left_ZMC_PostOp_CT_MotionBlur.dcm",
+        "type": "CT 3D",
+        "size": "92 MB",
+        "uploadDate": "2026-10-10",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-105",
+    "caseNumber": "MX-2026-0895",
+    "patientName": "Sophia Montgomery",
+    "patientId": "MRN-190334",
+    "age": 24,
+    "gender": "Female",
+    "procedure": "Genioplasty",
+    "stage": "Final Review (12 Months)",
+    "status": "completed",
+    "lastUpdated": "3 days ago",
+    "surgeryDate": "2025-10-04",
+    "primarySurgeon": "Dr. Claire Beauchamp, DMD",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-5",
+    "isShared": false,
+    "needsAttention": false,
+    "notes": "Osseous sliding genioplasty: 7.0mm advancement with 2.0mm vertical reduction for microgenia.",
+    "measurements": [
+      {
+        "id": "m-501",
+        "name": "Pogonion Advancement",
+        "landmark": "Pog-Horiz",
+        "preOp": 0,
+        "postOp": 7.1,
+        "change": 7.1,
+        "unit": "mm",
+        "expectedRange": [
+          6.5,
+          7.5
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      },
+      {
+        "id": "m-502",
+        "name": "Facial Convexity (excluding nose)",
+        "landmark": "G-Sn-Pog'",
+        "preOp": 154,
+        "postOp": 167.2,
+        "change": 13.2,
+        "unit": "°",
+        "expectedRange": [
+          165,
+          172
+        ],
+        "status": "within-norm",
+        "category": "Soft Tissue"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-501",
+        "findingTitle": "Symphysis Bony Union",
+        "findingDescription": "100% cortical bridging with remodeled step deformities at 1-year CBCT.",
+        "rubricCode": "RUB-GEN-01",
+        "rubricRule": "Osseous Genioplasty Remodeling Completeness",
+        "radiographicSource": "CBCT Sagittal & 3D Surface",
+        "confidence": 99.1,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-501",
+        "name": "12Mo_Final_CBCT.nii",
+        "type": "CBCT",
+        "size": "135 MB",
+        "uploadDate": "2026-10-04",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-106",
+    "caseNumber": "MX-2026-0896",
+    "patientName": "Devon Gallagher",
+    "patientId": "MRN-654812",
+    "age": 42,
+    "gender": "Male",
+    "procedure": "TMJ Alloplastic Replacement",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "completed",
+    "lastUpdated": "4 days ago",
+    "surgeryDate": "2026-08-22",
+    "primarySurgeon": "Dr. Marcus Sterling, DMD",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-2",
+    "isShared": true,
+    "needsAttention": false,
+    "notes": "Left total joint replacement with custom ultra-high molecular weight polyethylene fossa and Co-Cr-Mo ramus component.",
+    "measurements": [
+      {
+        "id": "m-601",
+        "name": "Max Incisal Opening",
+        "landmark": "U1 to L1 Max Opening",
+        "preOp": 14,
+        "postOp": 36.5,
+        "change": 22.5,
+        "unit": "mm",
+        "expectedRange": [
+          35,
+          45
+        ],
+        "status": "within-norm",
+        "category": "Dental"
+      },
+      {
+        "id": "m-602",
+        "name": "Ramus Height Restored",
+        "landmark": "Condylion to Gonion",
+        "preOp": 42.1,
+        "postOp": 58.2,
+        "change": 16.1,
+        "unit": "mm",
+        "expectedRange": [
+          55,
+          62
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-601",
+        "findingTitle": "Biocompatible Hardware Stability",
+        "findingDescription": "9 monocortical screws engaged in zygomatic root and 7 bicortical screws in ramus.",
+        "rubricCode": "RUB-TMJ-03",
+        "rubricRule": "Total Joint Prosthesis Fixation",
+        "radiographicSource": "High-kV CT 3D Reconstructed",
+        "confidence": 96,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-601",
+        "name": "TMJ_PostOp_HighRes_CT.dcm",
+        "type": "CT 3D",
+        "size": "175 MB",
+        "uploadDate": "2026-09-08",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-107",
+    "caseNumber": "MX-2026-0897",
+    "patientName": "Amara Okafor",
+    "patientId": "MRN-512990",
+    "age": 19,
+    "gender": "Female",
+    "procedure": "SARPE (Palatal Expansion)",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "completed",
+    "lastUpdated": "5 days ago",
+    "surgeryDate": "2026-08-15",
+    "primarySurgeon": "Dr. Evelyn Vance, MD, DDS",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-1",
+    "isShared": false,
+    "needsAttention": false,
+    "notes": "Subtotal Le Fort I osteotomy with midpalatal suture split and tooth-borne distractor activated 7.5mm.",
+    "measurements": [
+      {
+        "id": "m-701",
+        "name": "Intermolar Width",
+        "landmark": "Maxillary M1 Palatal Cusp",
+        "preOp": 31.2,
+        "postOp": 38.6,
+        "change": 7.4,
+        "unit": "mm",
+        "expectedRange": [
+          37,
+          40
+        ],
+        "status": "within-norm",
+        "category": "Dental"
+      },
+      {
+        "id": "m-702",
+        "name": "Pyriform Aperture Width",
+        "landmark": "Apertura piriformis lat-lat",
+        "preOp": 22.4,
+        "postOp": 25.3,
+        "change": 2.9,
+        "unit": "mm",
+        "expectedRange": [
+          24.5,
+          27
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-701",
+        "findingTitle": "Symmetric Suture Opening",
+        "findingDescription": "Parallel separation of maxilla halves without unilateral hinge artifact.",
+        "rubricCode": "RUB-PAL-02",
+        "rubricRule": "Midpalatal Expansion Symmetry",
+        "radiographicSource": "Occlusal Radiograph & Coronal CBCT",
+        "confidence": 97.2,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-701",
+        "name": "SARPE_PostActivation_CBCT.dcm",
+        "type": "CBCT",
+        "size": "120 MB",
+        "uploadDate": "2026-09-01",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-108",
+    "caseNumber": "MX-2026-0898",
+    "patientName": "Zachary Thornton",
+    "patientId": "MRN-880214",
+    "age": 31,
+    "gender": "Male",
+    "procedure": "BSSO (Bilateral Sagittal Split)",
+    "stage": "Pre-Operative Planning",
+    "status": "draft",
+    "lastUpdated": "1 week ago",
+    "surgeryDate": "2026-11-04",
+    "primarySurgeon": "Dr. Marcus Sterling, DMD",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-2",
+    "isShared": false,
+    "needsAttention": false,
+    "notes": "Virtual surgical plan created for 6.5mm mandibular advancement with slight rightward yaw correction.",
+    "measurements": [
+      {
+        "id": "m-801",
+        "name": "Planned Mandibular Advancement",
+        "landmark": "Pogonion CAD Vector",
+        "preOp": 0,
+        "postOp": 6.5,
+        "change": 6.5,
+        "unit": "mm",
+        "expectedRange": [
+          6,
+          7
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [],
+    "files": [
+      {
+        "id": "f-801",
+        "name": "PreOp_HighRes_Diagnostic_CT.dcm",
+        "type": "CT 3D",
+        "size": "180 MB",
+        "uploadDate": "2026-10-01",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-109",
+    "caseNumber": "MX-2026-0899",
+    "patientName": "Hannah Berardi",
+    "patientId": "MRN-994301",
+    "age": 27,
+    "gender": "Female",
+    "procedure": "Bimaxillary Osteotomy",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "completed",
+    "lastUpdated": "1 week ago",
+    "surgeryDate": "2026-08-10",
+    "primarySurgeon": "Dr. Evelyn Vance, MD, DDS",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-1",
+    "isShared": true,
+    "needsAttention": false,
+    "notes": "Complex facial asymmetry case. Maxillary differential impaction and asymmetric BSSO rotation.",
+    "measurements": [
+      {
+        "id": "m-901",
+        "name": "Occlusal Cant Angle",
+        "landmark": "Maxillary Occlusal Plane to Orbitale",
+        "preOp": 4.8,
+        "postOp": 0.3,
+        "change": -4.5,
+        "unit": "°",
+        "expectedRange": [
+          0,
+          1
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-901",
+        "findingTitle": "Cant Correction Stability",
+        "findingDescription": "Bilateral maxillary vertical heights symmetrical within 0.5mm.",
+        "rubricCode": "RUB-CANT-01",
+        "rubricRule": "Occlusal Cant Correction Tolerance <= 1.0°",
+        "radiographicSource": "Coronal Reformat CT",
+        "confidence": 98.4,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-901",
+        "name": "Bimax_PostOp_6W_CBCT.nii",
+        "type": "CBCT",
+        "size": "144 MB",
+        "uploadDate": "2026-09-22",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-110",
+    "caseNumber": "MX-2026-0900",
+    "patientName": "Kareem Nasser",
+    "patientId": "MRN-773120",
+    "age": 38,
+    "gender": "Male",
+    "procedure": "Distraction Osteogenesis",
+    "stage": "Intermediate (6 Months)",
+    "status": "completed",
+    "lastUpdated": "2 weeks ago",
+    "surgeryDate": "2026-03-18",
+    "primarySurgeon": "Dr. Tariq Al-Mansoor, DDS",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-4",
+    "isShared": false,
+    "needsAttention": false,
+    "notes": "Unilateral mandibular ramus distraction for hemifacial microsomia Pruzansky Type II.",
+    "measurements": [
+      {
+        "id": "m-1001",
+        "name": "Ramus Distraction Length",
+        "landmark": "Distractor Vector Pin Distance",
+        "preOp": 0,
+        "postOp": 18.2,
+        "change": 18.2,
+        "unit": "mm",
+        "expectedRange": [
+          16,
+          20
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-1001",
+        "findingTitle": "Regenerate Mineralization Density",
+        "findingDescription": "Distraction gap demonstrates mature trabecular architecture matching native ramus bone density.",
+        "rubricCode": "RUB-DIS-02",
+        "rubricRule": "Distraction Regenerate Mineralization Index",
+        "radiographicSource": "Axial and 3D Reconstructed CT",
+        "confidence": 93.6,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-1001",
+        "name": "Ramus_Distraction_6Mo_CT.dcm",
+        "type": "CT 3D",
+        "size": "155 MB",
+        "uploadDate": "2026-09-18",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-111",
+    "caseNumber": "MX-2026-0901",
+    "patientName": "Grace Holloway",
+    "patientId": "MRN-442190",
+    "age": 23,
+    "gender": "Female",
+    "procedure": "Le Fort I Osteotomy",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "completed",
+    "lastUpdated": "2 weeks ago",
+    "surgeryDate": "2026-07-29",
+    "primarySurgeon": "Dr. Claire Beauchamp, DMD",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-5",
+    "isShared": true,
+    "needsAttention": false,
+    "notes": "Maxillary advancement 5.0mm with bone grafting in cleft lip and palate secondary deformity.",
+    "measurements": [
+      {
+        "id": "m-1101",
+        "name": "Maxillary Advancement",
+        "landmark": "A-Point to Coronal Ref",
+        "preOp": 0,
+        "postOp": 5.1,
+        "change": 5.1,
+        "unit": "mm",
+        "expectedRange": [
+          4.8,
+          5.5
+        ],
+        "status": "within-norm",
+        "category": "Skeletal"
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev-1101",
+        "findingTitle": "Stable Rigid Fixation",
+        "findingDescription": "4 pre-bent titanium plates positioned at piriform and buttresses without screw loosening.",
+        "rubricCode": "RUB-FIX-01",
+        "rubricRule": "Rigid Osteosynthesis Placement Precision",
+        "radiographicSource": "CBCT 3D Surface Model",
+        "confidence": 96.5,
+        "impact": "positive"
+      }
+    ],
+    "files": [
+      {
+        "id": "f-1101",
+        "name": "LeFort_Cleft_PostOp_CBCT.dcm",
+        "type": "CBCT",
+        "size": "130 MB",
+        "uploadDate": "2026-08-30",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  },
+  {
+    "id": "case-112",
+    "caseNumber": "MX-2026-0902",
+    "patientName": "Lucas Lindqvist",
+    "patientId": "MRN-819302",
+    "age": 28,
+    "gender": "Male",
+    "procedure": "BSSO (Bilateral Sagittal Split)",
+    "stage": "Early Follow-up (6 Weeks)",
+    "status": "failed",
+    "lastUpdated": "3 weeks ago",
+    "surgeryDate": "2026-07-14",
+    "primarySurgeon": "Dr. Marcus Sterling, DMD",
+    "evaluator": "SADIE Evaluator v3.2",
+    "ownerId": "usr-2",
+    "isShared": false,
+    "needsAttention": true,
+    "attentionReason": "Severe dental metallic scattering on postoperative CBCT corrupted occlusal surface segmentation. Requires Scatter Reduction filter re-run.",
+    "notes": "Mandibular setback with bilateral sagittal split osteotomy. Severe scatter from orthodontic brackets.",
+    "measurements": [],
+    "evidence": [],
+    "files": [
+      {
+        "id": "f-1201",
+        "name": "BSSO_PostOp_Scatter_CBCT.dcm",
+        "type": "CBCT",
+        "size": "112 MB",
+        "uploadDate": "2026-07-28",
+        "url": "/imaging/ct-3d.png",
+        "viewType": "3d",
+        "isKeyImaging": true
+      }
+    ],
+    "domainScores": []
+  }
+]
