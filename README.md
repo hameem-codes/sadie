@@ -130,6 +130,9 @@ scripts/slicer/
 
 ```
 adrab/
+├── api/                             # Vercel serverless API route handlers
+├── backend/                         # Backend services, config, DB adapters, migrations & tests
+│   └── db/migrations/               # PostgreSQL / Supabase SQL migrations (001–007)
 ├── data/
 │   ├── candidate_rubrics/           # Multi-chapter surgical evidence tables
 │   ├── phase_05_candidate_rubric.csv # 8-domain CMF clinical evaluation rubric
@@ -194,3 +197,52 @@ python scripts/slicer/slicer_launcher.py --check-environment
     "slicer_version": "5.12.4",
     "has_mrml": true,
     "vtk_version": "9.6.2"
+  }
+}
+```
+
+---
+
+### 3. Full-Stack Web Application & API Development
+
+The ADRAB platform includes a React/TypeScript frontend (`src/`) integrated with a persistent Node.js/TypeScript backend API (`api/`, `backend/`).
+
+#### 3.1 Install Dependencies
+```bash
+npm install
+```
+
+#### 3.2 Environment Configuration
+```bash
+# Copy template (defaults to SQLite persistence and local storage for offline development)
+cp .env.example .env
+```
+
+#### 3.3 Verified Local Execution Workflow
+The verified local development path runs the backend API server and Vite frontend server concurrently:
+
+```bash
+# Terminal 1: Start the Local Backend API Server (Port 3000)
+npm run dev:api
+
+# Terminal 2: Start the Frontend Development Server (Port 5173)
+npm run dev
+```
+*How it works:*
+1. `npm run dev:api` executes `backend/dev-server.ts` via `tsx`, serving all Vercel serverless functions in `api/` on `http://localhost:3000`.
+2. `npm run dev` starts the Vite dev server on `http://localhost:5173`.
+3. Vite's proxy (`vite.config.ts`) transparently forwards all `/api/*` browser requests to `http://localhost:3000`, ensuring zero CORS friction and matching production URL routing.
+
+*(Note: In Vercel cloud deployments or when using `vercel dev`, Vercel natively serves both the frontend SPA and the serverless functions in `api/` on port 3000).*
+
+#### 3.4 Quality & Test Suites
+```bash
+# Backend integration test suite (24 test files)
+npm run test:backend
+
+# Python algorithmic & clinical pipeline suite
+python -m pytest tests/
+
+# Type check & production bundle build
+npm run build
+```
