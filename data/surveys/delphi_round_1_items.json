@@ -1,0 +1,636 @@
+{
+  "survey_metadata": {
+    "survey_id": "ADRAB-DELPHI-R1",
+    "survey_title": "ADRAB Delphi Consensus Study: Round 1 Expert Questionnaire",
+    "protocol_reference": "PROT-DELPHI-ADRAB-v1.0-DRAFT",
+    "version": "1.0.0-candidate",
+    "date": "2026-11-21",
+    "governance_model": "Single-Owner Project Execution Model (Project Owner & Lead / Technical Partner)",
+    "consensus_definition": ">= 80% agreement (Rating 4 [Agree] or 5 [Strongly Agree] on a 5-point Likert scale)",
+    "negative_consensus_definition": ">= 80% disagreement (Rating 1 [Strongly Disagree] or 2 [Disagree])",
+    "total_items": 35,
+    "modules": [
+      {
+        "module_id": "MOD-01",
+        "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+        "item_count": 15,
+        "item_range": "DELPHI-Q01 to DELPHI-Q15"
+      },
+      {
+        "module_id": "MOD-02",
+        "module_name": "Surgical Complexity Criteria & Operative Burden",
+        "item_count": 11,
+        "item_range": "DELPHI-Q16 to DELPHI-Q26"
+      },
+      {
+        "module_id": "MOD-03",
+        "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+        "item_count": 9,
+        "item_range": "DELPHI-Q27 to DELPHI-Q35"
+      }
+    ],
+    "response_scale": {
+      "type": "5-point Likert",
+      "scale_points": {
+        "1": "Strongly Disagree",
+        "2": "Disagree",
+        "3": "Neutral / Equivocal",
+        "4": "Agree",
+        "5": "Strongly Agree"
+      },
+      "free_text_field": {
+        "field_name": "clinical_rationale",
+        "required": true,
+        "prompt": "Provide specific clinical rationale, recommended numerical cutoff adjustments, or alternative formulations:"
+      }
+    }
+  },
+  "items": [
+    {
+      "item_id": "DELPHI-Q01",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D1",
+      "domain_name": "Domain 1: Skeletal Alignment & Global Symmetry",
+      "mapped_factor_id": "RUB-CRIT-D1-01",
+      "open_decision_id": "DEC-01",
+      "question_text": "In evaluating post-traumatic zygomaticomaxillary complex (ZMC) skeletal reconstruction, is a root-mean-square distance (RMSD) threshold of < 2.0 mm against the mirrored uninjured contralateral skeleton appropriate as a candidate monitoring benchmark for acceptable 3D symmetry?",
+      "clinical_context": "Literature on population facial anthropometry (Gellrich 2002; He 2012) identifies normal physiological facial asymmetry of 0.8 mm to 1.98 mm RMSD. A rigid binary pass/fail cutoff risks clinical misclassification.",
+      "proposed_rule_or_threshold": "RMSD < 2.0 mm relative to mirrored contralateral uninjured skeleton designated as a candidate monitoring threshold (PROPOSED). Continuous millimeter reporting is maintained without hard binary rejection.",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-001 (PAP-001: Gellrich et al. 2002)",
+        "CANON-RES-EVD-002 (PAP-002: He et al. 2012)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q02",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D1",
+      "domain_name": "Domain 1: Skeletal Alignment & Global Symmetry",
+      "mapped_factor_id": "RUB-CRIT-D1-02",
+      "open_decision_id": null,
+      "question_text": "Should anatomical continuity of the vertical and horizontal craniofacial buttresses (zygomaticomaxillary, nasomaxillary, frontomaxillary, pterygomaxillary) be assessed on multiplanar CT with an acceptable residual cortical displacement/step-off limit of <= 2.0 mm at key fixation points?",
+      "clinical_context": "Fonseca Ch. 12 (pp. 232-247) establishes that buttress realignment is required to restore midfacial height, projection, and masticatory load transmission.",
+      "proposed_rule_or_threshold": "Residual step-off deformity <= 2.0 mm at buttress contact points classified as favourable anatomic reduction; > 2.0 mm step-off or non-contact gap classified as residual malalignment (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al., Oral Trauma, Ch. 12, pp. 232-235)",
+        "CANON-CH12-EVD-002 (Fonseca et al., Oral Trauma, Ch. 12, pp. 240-244)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q03",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D2",
+      "domain_name": "Domain 2: Orbital Reconstruction & Ophthalmic Outcomes",
+      "mapped_factor_id": "RUB-CRIT-D2-01",
+      "open_decision_id": "DEC-02",
+      "question_text": "In post-traumatic internal orbital reconstruction, is an absolute volume discrepancy of Delta < 1.0 mL compared to the contralateral orbit appropriate as the benchmark for optimal bony volume restoration, with 1.0 to 1.5 mL as borderline and > 1.5 mL as significant volume expansion?",
+      "clinical_context": "Whitehouse et al. 1994 and Bly et al. 2013 demonstrate that each 1.0 mL increase in internal bony orbital volume results in approximately 0.8 mm to 1.0 mm of posterior globe recession (enophthalmos).",
+      "proposed_rule_or_threshold": "Orbital volume delta < 1.0 mL: Optimal volume restoration; 1.0 to 1.5 mL: Borderline/Subclinical expansion; > 1.5 mL: Adverse orbital volume expansion (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-003 (PAP-003: Whitehouse et al. 1994 PMC504888)",
+        "CANON-RES-EVD-005 (PAP-005: Bly et al. 2013)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q04",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D2",
+      "domain_name": "Domain 2: Orbital Reconstruction & Ophthalmic Outcomes",
+      "mapped_factor_id": "RUB-CRIT-D2-02",
+      "open_decision_id": null,
+      "question_text": "Should post-traumatic globe projection symmetry (measured by Hertel exophthalmometry or axial CT) be classified with a threshold of <= 2.0 mm difference relative to the uninjured eye as clinically acceptable, and > 2.0 mm difference as clinically significant enophthalmos?",
+      "clinical_context": "Perry & Holmes Atlas Ch. 19 (p. 809) emphasizes serial projection tracking. Literature demonstrates that enophthalmos becomes noticeable to untrained observers at > 2.0 mm difference.",
+      "proposed_rule_or_threshold": "Anterior corneal projection difference <= 2.0 mm: Clinically acceptable globe symmetry; > 2.0 mm: Clinically noticeable post-traumatic enophthalmos (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-004 (PAP-004: Zhang et al. 2012)",
+        "CANON-ATLAS-CH19-EVD-004 (Perry & Holmes Atlas Ch. 19, p. 809)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q05",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D2",
+      "domain_name": "Domain 2: Orbital Reconstruction & Ophthalmic Outcomes",
+      "mapped_factor_id": "RUB-CRIT-D2-03",
+      "open_decision_id": "DEC-02",
+      "question_text": "Do you agree that postoperative diplopia must be evaluated as an independent clinical functional outcome, where diplopia in primary or reading gaze constitutes an adverse outcome regardless of whether anatomical orbital volume was perfectly restored?",
+      "clinical_context": "Bly 2013 and Atlas Ch. 19 document that perfect anatomical reconstruction of bony orbital walls does not guarantee binocular single vision if muscle entrapment, fibrosis, or neuropraxia persists.",
+      "proposed_rule_or_threshold": "Diplopia in primary or downward/reading gaze is graded as an adverse functional outcome and triggers an anatomical-functional discordance flag when orbital volume delta is < 1.0 mL (PROPOSED).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-004 (Perry & Holmes Atlas Ch. 19, p. 809)",
+        "CANON-RES-EVD-005 (PAP-005: Bly et al. 2013)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q06",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D3",
+      "domain_name": "Domain 3: Occlusion & Mandibular Function",
+      "mapped_factor_id": "RUB-CRIT-D3-01",
+      "open_decision_id": "DEC-03",
+      "question_text": "In evaluating post-treatment mandibular function at >= 6 weeks post-injury, is a Maximal Interincisal Opening (MIO) threshold of >= 35 mm appropriate as the criterion for functional recovery, with < 35 mm defining clinically significant trismus?",
+      "clinical_context": "Ellis 2000 and Dijkstra 2006 establish population normal MIO as 40 to 52 mm, but identify 35 mm as the pragmatic threshold separating functional mastication from restrictive trismus.",
+      "proposed_rule_or_threshold": "MIO >= 35 mm: Functional mouth opening; 30 to 34 mm: Mild functional restriction; < 30 mm: Severe trismus (PROPOSED). Secondary assessment against percentage of pre-injury baseline where known.",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-006 (PAP-006: Ellis et al. 2000)",
+        "CANON-RES-EVD-008 (PAP-008: Kroon et al. 1991)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q07",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D3",
+      "domain_name": "Domain 3: Occlusion & Mandibular Function",
+      "mapped_factor_id": "RUB-CRIT-D3-02",
+      "open_decision_id": null,
+      "question_text": "Should dental occlusal restoration be evaluated as a discrete binary success criterion: reproducible return to pre-injury static and dynamic occlusion without premature contacts, anterior open bite, or retrognathic shift?",
+      "clinical_context": "Ellis 1996 and Atlas Ch. 19 (pp. 810-812) emphasize that even minor millimeter occlusal disharmony causes masticatory impairment, TMJ pain, and patient dissatisfaction.",
+      "proposed_rule_or_threshold": "Return to pre-injury occlusion without new premature contacts: Favourable; Postoperative malocclusion requiring secondary intervention: Adverse outcome (PROPOSED).",
+      "evidence_status": "EMPIRICAL_LITERATURE_GROUNDED",
+      "evidence_citations": [
+        "CANON-RES-EVD-007 (PAP-007: Ellis et al. 1996)",
+        "CANON-ATLAS-CH19-EVD-010 (Perry & Holmes Atlas Ch. 19, p. 810)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q08",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D3",
+      "domain_name": "Domain 3: Occlusion & Mandibular Function",
+      "mapped_factor_id": "RUB-CRIT-D3-03",
+      "open_decision_id": null,
+      "question_text": "Following definitive rigid internal fixation (ORIF) of adult mandibular fractures, should the necessity for postoperative rigid intermaxillary fixation (IMF) exceeding 14 days be classified as an indicator of compromised primary stability?",
+      "clinical_context": "Kroon 1991 and Atlas Ch. 19 establish that rigid osteosynthesis should provide immediate stability allowing early functional jaw movement; prolonged postoperative IMF is associated with TMJ hypomobility.",
+      "proposed_rule_or_threshold": "Postoperative rigid IMF duration <= 14 days: Compatible with successful rigid ORIF; Rigid IMF > 21 days: Flagged as prolonged immobilization indicating stability concerns (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-008 (PAP-008: Kroon et al. 1991)",
+        "CANON-ATLAS-CH19-EVD-012 (Perry & Holmes Atlas Ch. 19, p. 812)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q09",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D4",
+      "domain_name": "Domain 4: Mastication & Dietary Progression",
+      "mapped_factor_id": "RUB-CRIT-D4-01",
+      "open_decision_id": null,
+      "question_text": "Is evaluating postoperative masticatory recovery through a standardized 4-stage dietary progression model (Stage 1: Liquid, Stage 2: Pureed/Blended, Stage 3: Soft Mechanical, Stage 4: Unrestricted Solid) clinically appropriate at 6 to 12 weeks post-injury?",
+      "clinical_context": "Perry & Holmes Atlas Ch. 19 (p. 810) documents that progression to an unrestricted solid diet reflects integrated dental stability, muscle re-coordination, and absence of fracture site mobility.",
+      "proposed_rule_or_threshold": "Achievement of Stage 4 (Unrestricted Solid diet) by 12 weeks: Favourable functional recovery; Inability to progress beyond Stage 2 (Pureed/Liquid): Adverse masticatory recovery (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-010 (Perry & Holmes Atlas Ch. 19, p. 810)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q10",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D5",
+      "domain_name": "Domain 5: Neurosensory Outcomes",
+      "mapped_factor_id": "RUB-CRIT-D5-01",
+      "open_decision_id": null,
+      "question_text": "Should trigeminal sensory nerve outcomes (infraorbital V2 and inferior alveolar V3) be evaluated at >= 6 months post-injury using static 2-point discrimination with cutoffs of < 8 mm (normal/complete), 8 to 15 mm (partial recovery), and > 15 mm (persistent hypoesthesia/anaesthesia)?",
+      "clinical_context": "Atlas Ch. 19 (p. 813) notes high incidence of transient neuropraxia; definitive nerve recovery cannot be scored prior to 6 months. Standard MRC sensory scales S3+ to S4 correspond to 2PD < 8 mm.",
+      "proposed_rule_or_threshold": "Static 2PD < 8 mm at >= 6 months: Favourable sensory recovery; 8 to 15 mm: Mild/moderate deficit; > 15 mm or unmeasured anaesthesia: Adverse neurosensory outcome (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-013 (Perry & Holmes Atlas Ch. 19, p. 813)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q11",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D6",
+      "domain_name": "Domain 6: Facial Soft-Tissue Appearance & Symmetry",
+      "mapped_factor_id": "RUB-CRIT-D6-01",
+      "open_decision_id": null,
+      "question_text": "In evaluating periorbital soft tissue following transconjunctival, subciliary, or coronal approaches, should lower eyelid scleral show >= 2.0 mm, frank ectropion, or canthal vertical asymmetry > 2.0 mm be classified as significant adverse aesthetic outcomes?",
+      "clinical_context": "Atlas Ch. 19 (pp. 818-819) highlights post-traumatic lid retraction and telecanthus. Ectropion and scleral show cause corneal exposure symptoms in addition to cosmetic deformity.",
+      "proposed_rule_or_threshold": "Lower lid scleral show >= 2.0 mm, ectropion, or canthal displacement > 2.0 mm at >= 6 months classified as adverse soft tissue outcomes (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-018 (Perry & Holmes Atlas Ch. 19, p. 818)",
+        "CANON-ATLAS-CH19-EVD-019 (Perry & Holmes Atlas Ch. 19, p. 819)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q12",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D7",
+      "domain_name": "Domain 7: Patient-Reported Outcome Measures (PROMs)",
+      "mapped_factor_id": "RUB-CRIT-D7-01",
+      "open_decision_id": "DEC-04",
+      "question_text": "Do you agree that validated psychometric patient-reported outcomes (such as FACE-Q Craniofacial Module Satisfaction with Appearance) must be reported as continuous 0 to 100 interval subscales and must NEVER be mathematically collapsed into an arithmetic composite score with clinician ratings?",
+      "clinical_context": "Pusic et al. 2013 and psychometric standards establish that patient perceptions of facial appearance frequently diverge from objective CT measurements; summing them into a composite index invalidates Rasch properties.",
+      "proposed_rule_or_threshold": "FACE-Q scores are reported exclusively as independent continuous subscales (0-100); arithmetic composite aggregation is permanently prohibited (SYSTEM INVARIANT DEC-04).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "CANON-RES-EVD-012 (PAP-012: Pusic et al. 2013)",
+        "CANON-RES-EVD-013 (PAP-013: Klassen et al. 2015)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q13",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D8",
+      "domain_name": "Domain 8: Complications, Safety & Additional Treatment",
+      "mapped_factor_id": "RUB-CRIT-D8-01",
+      "open_decision_id": null,
+      "question_text": "Should asymptomatic, non-tender palpable osteosynthesis hardware be classified as a normal benign variant (routine monitoring), while hardware exposure, thermal pain, chronic sinus tract, or plate fracture requiring reoperation constitutes an adverse complication?",
+      "clinical_context": "Nagase 2005 and Mosbah 2003 report hardware removal rates of 5% to 15% in CMF trauma. Routine prophylactic removal of silent hardware is not recommended in standard practice.",
+      "proposed_rule_or_threshold": "Palpable asymptomatic hardware: Benign monitoring; Exposed hardware, chronic tenderness, or operative plate removal: Adverse hardware complication (PROPOSED).",
+      "evidence_status": "EMPIRICAL_LITERATURE_GROUNDED",
+      "evidence_citations": [
+        "CANON-RES-EVD-010 (PAP-010: Nagase et al. 2005)",
+        "CANON-RES-EVD-011 (PAP-011: Mosbah et al. 2003)",
+        "CANON-ATLAS-CH19-EVD-015 (Perry & Holmes Atlas Ch. 19, p. 815)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q14",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D8",
+      "domain_name": "Domain 8: Complications, Safety & Additional Treatment",
+      "mapped_factor_id": "RUB-CRIT-D8-02",
+      "open_decision_id": null,
+      "question_text": "In evaluating surgical site infections and healing failures, should superficial wound dehiscence responsive to oral antibiotics be distinguished from deep osteomyelitis or non-union requiring debridement, bone grafting, or revision fixation?",
+      "clinical_context": "Atlas Ch. 19 (pp. 801-807) describes wound breakdown risk factors. Differentiating minor outpatient complications from major secondary hospitalizations is critical for trauma quality auditing.",
+      "proposed_rule_or_threshold": "Superficial dehiscence/cellulitis: Minor complication; Deep space infection, osteomyelitis, or non-union requiring operative intervention: Major complication (PROPOSED).",
+      "evidence_status": "EMPIRICAL_LITERATURE_GROUNDED",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-001 (Perry & Holmes Atlas Ch. 19, p. 801)",
+        "CANON-ATLAS-CH19-EVD-007 (Perry & Holmes Atlas Ch. 19, p. 807)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q15",
+      "module_id": "MOD-01",
+      "module_name": "Treatment Outcome Domains & Candidate Thresholds",
+      "domain_id": "RUB-CRIT-D1-D8",
+      "domain_name": "Outcome Assessment Protocol",
+      "mapped_factor_id": "RUB-CRIT-ALL",
+      "open_decision_id": null,
+      "question_text": "Do you agree with the two-stage assessment framework for CMF trauma outcomes: early recovery review at 6 to 12 weeks (evaluating initial occlusion, trismus, wound healing, safety) and definitive evaluation at >= 6 to 12 months (evaluating neurosensory return, scar maturation, FACE-Q)?",
+      "clinical_context": "Bony union and initial mastication stabilize by 6-12 weeks, whereas nerve regeneration, scar remodeling, and final enophthalmos stabilization require 6 to 12 months.",
+      "proposed_rule_or_threshold": "Intermediate assessment at 6-12 weeks; Definitive long-term outcome assessment at 6-12 months post-intervention (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-004 (Perry & Holmes Atlas Ch. 19, p. 809)",
+        "CANON-CH12-EVD-001 (Fonseca et al., Oral Trauma, Ch. 12, p. 232)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q16",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-01",
+      "domain_name": "Criterion 1: Fracture Number & Morphology Severity",
+      "mapped_factor_id": "COMPLEX-CRIT-01",
+      "open_decision_id": null,
+      "question_text": "Given that comminution and displacement grading demonstrates only moderate inter-rater agreement (kappa = 0.59, Mittermiller 2019), should the evaluation engine report comminution with an explicit observer reliability disclaimer while treating objective anatomical fracture location counts (kappa = 0.69) as the primary skeletal baseline?",
+      "clinical_context": "Mittermiller et al. 2019 proved that fracture location agreement is substantial (kappa = 0.69) but comminution agreement is lower (kappa = 0.59). Dual-track scoring prevents artificial precision.",
+      "proposed_rule_or_threshold": "Dual-track scoring: count of anatomical fracture locations reported as high-agreement objective baseline; comminution degree reported with observer reliability disclaimer (PROPOSED).",
+      "evidence_status": "EMPIRICAL_LITERATURE_GROUNDED",
+      "evidence_citations": [
+        "CANON-RES-EVD-014 (PAP-014: Mittermiller et al. 2019 PMC6834479)",
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 232-247)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q17",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-01",
+      "domain_name": "Criterion 1: Fracture Number & Morphology Severity",
+      "mapped_factor_id": "COMPLEX-CRIT-01",
+      "open_decision_id": null,
+      "question_text": "Is the four-tier categorization of preoperative skeletal disruption appropriate: Mild (isolated non-displaced/simple), Moderate (1-2 displaced non-comminuted), Severe (multiple comminuted fractures or panfacial disruption), Extreme (segmental bone loss/defect requiring reconstruction)?",
+      "clinical_context": "Fonseca Ch. 12 (pp. 232-247) describes how multi-buttress collapse and severe comminution exponentially increase re-approximation difficulty.",
+      "proposed_rule_or_threshold": "Preoperative skeletal injury categorized into Mild, Moderate, Severe, or Extreme tier (PROPOSED). Exact numerical weights remain pending Delphi validation.",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 232-247)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q18",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-02",
+      "domain_name": "Criterion 2: Anatomical Regions & Bones Operated On",
+      "mapped_factor_id": "COMPLEX-CRIT-02",
+      "open_decision_id": null,
+      "question_text": "Does surgical complexity scale primarily by the number of distinct craniofacial compartments surgically addressed (Upper face, Orbit, Midface, Lower face) and individual bones operated on (Frontal, Nasal/Ethmoid, Zygoma, Maxilla, Mandible), strictly excluding conservatively managed fractures?",
+      "clinical_context": "Perry & Holmes Atlas Ch. 19 (p. 805) outlines how panfacial repairs require cross-compartmental reference verification. Conservatively managed fractures add minimal operative burden.",
+      "proposed_rule_or_threshold": "Complexity tracks compartments and bones surgically opened and fixated; un-operated fractures managed conservatively are excluded from Criterion 2 (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 232-235)",
+        "CANON-ATLAS-CH19-EVD-001 (Perry & Holmes Atlas Ch. 19, p. 805)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q19",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-03",
+      "domain_name": "Criterion 3: Reconstruction & Reduction Complexity",
+      "mapped_factor_id": "COMPLEX-CRIT-03",
+      "open_decision_id": null,
+      "question_text": "Is the 4-tier reduction complexity model valid: Level 1 (Closed/IMF traction only), Level 2 (Direct open anatomic reduction without multi-axial displacement), Level 3 (Multi-axial traction against displaced muscle vectors), Level 4 (Comminuted mosaic puzzle reassembly, custom patient-specific implants, or intraoperative navigation)?",
+      "clinical_context": "Bly 2013 and Fonseca Ch. 12 (pp. 240-244) show that fragments displaced by masseter/pterygoid pull or telescoped midfaces require substantially higher physical and precision effort.",
+      "proposed_rule_or_threshold": "Reduction complexity categorized into Level 1 (Closed), Level 2 (Simple Open), Level 3 (Multi-axial Traction), Level 4 (Comminuted Puzzle / PSI / Navigation) (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 240-244)",
+        "CANON-RES-EVD-005 (PAP-005: Bly et al. 2013)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q20",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-04",
+      "domain_name": "Criterion 4: Procedures Performed",
+      "mapped_factor_id": "COMPLEX-CRIT-04",
+      "open_decision_id": null,
+      "question_text": "Should surgical procedures involving skull base access (frontal sinus cranialization/obliteration), autologous bone graft harvesting (iliac crest/calvarial), or deep posterior orbital wall reconstruction be recognized as high-complexity procedural modifiers that elevate case burden beyond routine ORIF?",
+      "clinical_context": "Whitehouse 1994 and Atlas Ch. 19 (pp. 808-811) demonstrate that cranialization and autologous bone harvesting introduce distinct surgical phases, donor site morbidity, and elevated technical risk.",
+      "proposed_rule_or_threshold": "Presence of cranialization, bone graft harvest, or posterior orbital reconstruction triggers high-complexity procedural modifier flags (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-004 (Perry & Holmes Atlas Ch. 19, pp. 808-811)",
+        "CANON-RES-EVD-003 (PAP-003: Whitehouse et al. 1994)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q21",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-05",
+      "domain_name": "Criterion 5: Fixation Hardware Requirements",
+      "mapped_factor_id": "COMPLEX-CRIT-05",
+      "open_decision_id": null,
+      "question_text": "In quantifying hardware burden, are the proposed implant inventory tiers appropriate: Low (< 2 plates, < 8 screws), Moderate (2 to 4 plates, 8 to 16 screws), and High (> 4 plates, > 16 screws, or complex mesh)?",
+      "clinical_context": "Kroon 1991 and Nagase 2005 document that multi-site plating across midface and mandibular fractures reflects biomechanical instability and multiplies operative fixation time.",
+      "proposed_rule_or_threshold": "Hardware burden categorized into Low (<2 plates), Moderate (2-4 plates), High (>4 plates) (PROPOSED). Implant counts must not be defaulted to zero if logs are missing.",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-009 (PAP-009: Kroon et al. 1991)",
+        "CANON-RES-EVD-010 (PAP-010: Nagase et al. 2005)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q22",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-05",
+      "domain_name": "Criterion 5: Fixation Hardware Requirements",
+      "mapped_factor_id": "COMPLEX-CRIT-05",
+      "open_decision_id": null,
+      "question_text": "Do you agree that placing 2.4 mm or 2.7 mm load-bearing mandibular reconstruction plates represents fundamentally higher technical complexity and surgical labor than standard 1.5 mm or 2.0 mm load-sharing miniplates?",
+      "clinical_context": "Kroon 1991 and Atlas Ch. 19 (p. 810) show that load-bearing reconstruction plates (for comminution or continuity defects) require extensive contouring, robust bicortical screw purchase, and precise occlusal control.",
+      "proposed_rule_or_threshold": "Presence of 2.4/2.7 mm load-bearing reconstruction plates automatically classifies the hardware burden as High complexity (PROPOSED).",
+      "evidence_status": "EMPIRICAL_LITERATURE_GROUNDED",
+      "evidence_citations": [
+        "CANON-RES-EVD-009 (PAP-009: Kroon et al. 1991)",
+        "CANON-ATLAS-CH19-EVD-010 (Perry & Holmes Atlas Ch. 19, p. 810)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q23",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-06",
+      "domain_name": "Criterion 6: Soft-Tissue Repair & Concomitant Injuries",
+      "mapped_factor_id": "COMPLEX-CRIT-06",
+      "open_decision_id": null,
+      "question_text": "Should extensive concomitant soft-tissue destruction (degloving, avulsion, complex facial lacerations) and specialized non-osseous repairs (facial nerve microneurorrhaphy, lacrimal stenting, parotid duct repair) be weighted as distinct surgical complexity modifiers separate from bone fracture scores?",
+      "clinical_context": "Fonseca Ch. 12 (pp. 234-237) and Atlas Ch. 19 (pp. 805, 815) document that extensive soft-tissue trauma alters surgical access, distorts anatomical landmarks, and increases infection risk.",
+      "proposed_rule_or_threshold": "Concomitant soft-tissue/neurovascular repairs are scored in Criterion 6 as independent modifiers without inflating skeletal fracture counts (Criterion 1) (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-CH12-EVD-002 (Fonseca et al. Ch. 12, pp. 234-237)",
+        "CANON-ATLAS-CH19-EVD-018 (Perry & Holmes Atlas Ch. 19, p. 818)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q24",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-06",
+      "domain_name": "Criterion 6: Soft-Tissue Repair & Concomitant Injuries",
+      "mapped_factor_id": "COMPLEX-CRIT-06",
+      "open_decision_id": null,
+      "question_text": "In patients with concomitant unstable cervical spine injury (Denis 3-column), severe traumatic brain injury (TBI), or carotid/vertebral vascular trauma, should the case be classified into the highest surgical risk category due to positional and anesthetic constraints?",
+      "clinical_context": "Fonseca Ch. 12 (pp. 234-237) stresses that rigid in-line cervical stabilization and intracranial pressure management fundamentally restrict head manipulation and airway positioning during facial surgery.",
+      "proposed_rule_or_threshold": "Presence of documented unstable C-spine injury, intracranial bleed, or major vascular trauma elevates systemic surgical modifier to Extreme/High Risk (PROPOSED).",
+      "evidence_status": "EMPIRICAL_LITERATURE_GROUNDED",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 234-237)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q25",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-07",
+      "domain_name": "Criterion 7: Surgical Approaches & Staging",
+      "mapped_factor_id": "COMPLEX-CRIT-07",
+      "open_decision_id": null,
+      "question_text": "Is the 3-tier surgical exposure classification appropriate: Tier 1 (Single localized or intraoral approach), Tier 2 (Multiple transfacial/intraoral approaches), Tier 3 (Coronal/bicoronal flap combined with multiple periorbital and transfacial approaches)?",
+      "clinical_context": "Perry & Holmes Atlas Ch. 19 (p. 805) outlines how coronal flap reflection entails significant surgical exposure, increased blood loss, and risk to the frontal branch of the facial nerve.",
+      "proposed_rule_or_threshold": "Approach burden classified into Tier 1 (Single/Intraoral), Tier 2 (Combined regional), Tier 3 (Extended Coronal + Transfacial) (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-001 (Perry & Holmes Atlas Ch. 19, p. 805)",
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 240-244)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q26",
+      "module_id": "MOD-02",
+      "module_name": "Surgical Complexity Criteria & Operative Burden",
+      "domain_id": "COMPLEX-CRIT-07",
+      "domain_name": "Criterion 7: Surgical Approaches & Staging",
+      "mapped_factor_id": "COMPLEX-CRIT-07",
+      "open_decision_id": null,
+      "question_text": "Does planned multi-stage surgical management (e.g. initial emergency external fixation / debridement followed by secondary definitive ORIF) represent a distinct marker of heightened case complexity compared to single-stage complete repair?",
+      "clinical_context": "Atlas Ch. 19 (p. 805) notes that staged reconstruction is necessitated by extreme soft tissue swelling, intracranial instability, or severely contaminated blast injuries.",
+      "proposed_rule_or_threshold": "Planned multi-stage operative intervention classified as an automatic high-complexity indicator under Criterion 7 (PROPOSED).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-001 (Perry & Holmes Atlas Ch. 19, p. 805)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q27",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "COMPLEX-CRIT-08",
+      "domain_name": "Criterion 8: Operative Duration & Blood Loss",
+      "mapped_factor_id": "COMPLEX-CRIT-08",
+      "open_decision_id": null,
+      "question_text": "Are the proposed operative duration tiers (< 150 min, 150 to 300 min, > 300 min) and estimated blood loss tiers (< 250 mL, 250 to 750 mL, > 750 mL) clinically sound surrogates for physiological operative intensity in adult CMF trauma?",
+      "clinical_context": "Fonseca Ch. 12 (pp. 236-237) and Atlas Ch. 19 demonstrate that prolonged surgery (> 5 hours) and substantial blood loss correlate with extensive dissection, deep hemostasis, and systemic stress.",
+      "proposed_rule_or_threshold": "Operative duration (<150, 150-300, >300 min) and EBL (<250, 250-750, >750 mL) categorized into ordinal tiers (PROPOSED). Missing duration values are never defaulted to zero.",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 236-237)",
+        "CANON-ATLAS-CH19-EVD-001 (Perry & Holmes Atlas Ch. 19, pp. 805-808)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q28",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "COMPLEX-CRIT-08",
+      "domain_name": "Criterion 8: Operative Duration & Blood Loss",
+      "mapped_factor_id": "COMPLEX-CRIT-08",
+      "open_decision_id": "DEC-WS-14",
+      "question_text": "Do you agree that operative durations exceeding 720 minutes (> 12 hours) must trigger an automated clinical review flag to audit case staging, documentation validity, and prolonged surgical stress?",
+      "clinical_context": "Durations > 12 hours in facial trauma typically reflect multi-disciplinary panfacial/free flap reconstruction, massive hemorrhage, or intraoperative resuscitation delays, warranting explicit audit.",
+      "proposed_rule_or_threshold": "Operative duration > 720 min automatically sets extreme_duration_flag = True and generates a human-review audit note (SYSTEM INVARIANT DEC-WS-14).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 236-237)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q29",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "COMPLEX-CRIT-09",
+      "domain_name": "Criterion 9: Acute Intraoperative Complications",
+      "mapped_factor_id": "COMPLEX-CRIT-09",
+      "open_decision_id": null,
+      "question_text": "Should acute life- or sight-threatening intraoperative events (internal maxillary artery hemorrhage, cribriform plate dural tear with CSF leak, retrobulbar hematoma) be scored strictly as operative complexity modifiers, fully isolated from postoperative late infections or hardware exposures?",
+      "clinical_context": "Atlas Ch. 19 (pp. 805-809) emphasizes that sudden intraoperative crises require immediate emergent interventions (packing, dural repair, lateral canthotomy) that dramatically increase technical execution complexity.",
+      "proposed_rule_or_threshold": "Acute intraoperative complications are scored in Criterion 9 of complexity; late postoperative complications are scored in Domain 8 of treatment outcome (SYSTEM INVARIANT DEC-WS-08).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "CANON-ATLAS-CH19-EVD-001 (Perry & Holmes Atlas Ch. 19, pp. 805-809)",
+        "CANON-CH12-EVD-001 (Fonseca et al. Ch. 12, pp. 236-241)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q30",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "RUB-CRIT-D8",
+      "domain_name": "Domain 8: Complications, Safety & Additional Treatment",
+      "mapped_factor_id": "RUB-CRIT-D8-01",
+      "open_decision_id": "DEC-05",
+      "question_text": "Is the proposed CMF adaptation of the Clavien-Dindo classification appropriate: Grade I (minor bedside suture/irrigation), Grade II (oral/IV antibiotics for wound cellulitis), Grade IIIa (hardware removal under local anesthesia), Grade IIIb (hardware removal or revision ORIF under general anesthesia), Grade IV (ICU admission for airway obstruction or septic shock)?",
+      "clinical_context": "Clavien 2004 and Dindo 2004 are validated for general surgery; specific adaptation to CMF ORIF provides objective, treatment-based grading of surgical adverse events.",
+      "proposed_rule_or_threshold": "5-tier Clavien-Dindo classification adapted for CMF trauma surgery (PROPOSED). Grade IIIb specifically designated for revision under general anesthesia.",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-010 (PAP-010: Nagase et al. 2005)",
+        "CANON-ATLAS-CH19-EVD-015 (Perry & Holmes Atlas Ch. 19, p. 815)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q31",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "ARCHITECTURE",
+      "domain_name": "Evaluator System Architecture",
+      "mapped_factor_id": "SYS-ARCH-DECOUPLE",
+      "open_decision_id": "DEC-WS-08",
+      "question_text": "Do you agree with the core architectural principle that surgical complexity and postoperative clinical recovery must be evaluated in parallel independent profiles, ensuring that postoperative complications never artificially inflate surgical complexity, and complex operations with excellent recoveries are properly recognized?",
+      "clinical_context": "Allowing postoperative outcomes to alter surgical complexity conflates operative difficulty with healing biology or surgeon skill, distorting surgical auditing and quality benchmarking.",
+      "proposed_rule_or_threshold": "Surgical complexity is determined strictly from preoperative and intraoperative data; it is completely decoupled from postoperative healing (SYSTEM INVARIANT DEC-WS-08).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "DEC-WS-08 (Decoupling of Surgical Complexity from Postoperative Outcome)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q32",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "ARCHITECTURE",
+      "domain_name": "Evaluator System Architecture",
+      "mapped_factor_id": "SYS-ARCH-NO-COMPOSITE",
+      "open_decision_id": "DEC-WS-07",
+      "question_text": "Do you agree that collapsing multidimensional trauma evaluation into a single composite arithmetic score (e.g. 82/100) or letter grade (e.g. 'Grade B') must be strictly prohibited, because it dangerously obscures critical trade-offs (such as perfect bone alignment coexisting with severe diplopia or facial nerve palsy)?",
+      "clinical_context": "Composite scores provide a false illusion of precision while obscuring life-altering functional deficits behind high average marks.",
+      "proposed_rule_or_threshold": "Composite scalar score generation is permanently locked to None (PROHIBITED_UNVALIDATED_PARALLEL_PROFILES_ONLY; SYSTEM INVARIANT DEC-WS-07).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "DEC-WS-07 (Strict Prohibition of Composite Scalar Scores or Letter Grades)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q33",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "ARCHITECTURE",
+      "domain_name": "Evaluator System Architecture",
+      "mapped_factor_id": "SYS-ARCH-NO-ZERO-DEFAULT",
+      "open_decision_id": "DEC-WS-09",
+      "question_text": "Do you agree that missing or unrecorded clinical observations (e.g. omitted postop MIO measurement, unassessed cranial nerve function) must NEVER be treated as zero or assumed normal, and must instead reliably trigger explicit DATA_INSUFFICIENT human-review flags?",
+      "clinical_context": "Treating omitted data as normal creates severe clinical false reassurance; treating omitted complexity inputs as zero inappropriately downgrades operative burden.",
+      "proposed_rule_or_threshold": "Omitted or null observations evaluate to DATA_INSUFFICIENT; zero-defaulting is strictly banned (SYSTEM INVARIANT DEC-WS-09).",
+      "evidence_status": "SYSTEM_SAFETY_INVARIANT",
+      "evidence_citations": [
+        "DEC-WS-09 (Absolute Zero-Defaulting Prohibition on Missing or Omitted Data)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q34",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "IMAGING-SUBSYSTEM",
+      "domain_name": "3D Slicer Headless CLI Subsystem",
+      "mapped_factor_id": "SYS-IMG-VOXEL-FLOOR",
+      "open_decision_id": "DEC-06",
+      "question_text": "In performing automated 3D CT bone surface reconstruction and distance mapping, should CT scans with axial slice thickness > 1.0 mm or non-zero gantry tilt trigger automated partial-volume warnings indicating degraded measurement fidelity?",
+      "clinical_context": "Thick slice CT (> 1.0 mm) and gantry tilt introduce staircase artifacts and partial volume averaging that degrade 3D surface mesh registration and volumetric accuracy.",
+      "proposed_rule_or_threshold": "Slice thickness > 1.0 mm or nonzero gantry tilt triggers automated non-fatal warning flag in imaging metadata (PROPOSED DEC-06).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "CANON-RES-EVD-001 (PAP-001: Gellrich et al. 2002)",
+        "DEC-06 (Fine-Slice CT Slicer Surface Registration Error Floor)"
+      ]
+    },
+    {
+      "item_id": "DELPHI-Q35",
+      "module_id": "MOD-03",
+      "module_name": "Clinical Discordance, Safety Invariants & Methodological Policy",
+      "domain_id": "CROSS-DOMAIN-INTEGRATION",
+      "domain_name": "Complexity vs Outcome Discordance Matrix",
+      "mapped_factor_id": "SYS-INT-DISCORDANCE",
+      "open_decision_id": "PHASE-12-SPEC",
+      "question_text": "Do you agree that the evaluation engine should identify and report clinical discordances: specifically highlighting cases with (a) Low Surgical Complexity but Severe Postoperative Complications, and (b) High Surgical Complexity with Perfect Functional Recovery?",
+      "clinical_context": "Bivariate discordance analysis provides crucial institutional quality assurance, distinguishing routine cases that developed unexpected morbidity from heroic reconstructions with outstanding functional outcomes.",
+      "proposed_rule_or_threshold": "Bivariate complexity-outcome discordance matrix reports paradoxical cases for targeted peer review (PROPOSED Phase 12 Specification).",
+      "evidence_status": "PROPOSED_CANDIDATE_THRESHOLD",
+      "evidence_citations": [
+        "PHASE-12-SPEC (Cross-Domain Complexity vs Outcome Discordance Integration)"
+      ]
+    }
+  ]
+}

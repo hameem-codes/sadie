@@ -1,0 +1,17 @@
+.git
+.env
+.env.*
+node_modules
+dist
+dist-ssr
+.venv
+__pycache__
+.pytest_cache
+data
+reports
+references
+certificates
+*.sqlite
+*.sqlite3
+*.db
+*.dump

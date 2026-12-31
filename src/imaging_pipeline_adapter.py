@@ -365,6 +365,8 @@ class ImagingPipelineAdapter:
         Note: When 3D Slicer is not installed, this contract defines the execution specification
         without fabricating imaginary segmentation or voxel results.
         """
+        script_rel_path = "src/slicer_scripts/adrab_surface_mirror_distance.py"
+        script_abs_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), script_rel_path)
         return {
             "slicer_executable": "Slicer.exe",
             "execution_mode": "HEADLESS_CLI",
@@ -372,16 +374,18 @@ class ImagingPipelineAdapter:
                 "--no-splash",
                 "--no-main-window",
                 "--python-script",
-                "src/slicer_scripts/adrab_surface_mirror_distance.py",
+                script_rel_path,
                 "--input-volume", input_volume_path,
                 "--case-id", case_id,
                 "--reference-mode", reference_mode,
-                "--output-json", output_json_path
+                "--output-json", output_json_path,
+                "--output-mesh", f"{output_json_path}.surface.stl",
+                "--mirrored-mesh", f"{output_json_path}.mirrored_mesh.stl",
             ],
             "expected_outputs": [
                 output_json_path,
-                f"{output_json_path}.segmentation.nrrd",
-                f"{output_json_path}.mirrored_mesh.vtk"
+                f"{output_json_path}.surface.stl",
+                f"{output_json_path}.mirrored_mesh.stl",
             ],
             "pilot_clinical_use_case": {
                 "anatomical_structure": "Zygomaticomaxillary complex (ZMC)",
@@ -394,7 +398,8 @@ class ImagingPipelineAdapter:
             },
             "environment_status": {
                 "slicer_installed": self.is_3d_slicer_available,
+                "script_implemented": os.path.isfile(script_abs_path),
                 "real_scan_processed": False,
-                "note": "Execution boundary defined. Real scan execution deferred until 3D Slicer environment and calibrated DICOM volume are linked."
+                "note": "Execution boundary defined. Run inside headless 3D Slicer or Docker Slicer worker with an authorized de-identified volume."
             }
         }
