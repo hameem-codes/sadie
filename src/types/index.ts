@@ -63,12 +63,44 @@ export interface FindingEvidence {
 export interface CaseFile {
   id: string;
   name: string;
-  type: 'CT 3D' | 'CBCT' | 'Cephalometric X-ray' | 'Panoramic' | 'Intraoral Scan' | 'Clinical Photo';
+  type: 'CT 3D' | 'CBCT' | 'Cephalometric X-ray' | 'Panoramic' | 'Intraoral Scan' | 'Clinical Photo' | string;
   size: string;
+  sizeBytes?: number;
   uploadDate: string;
   url: string;
-  viewType: '3d' | 'axial' | 'coronal' | 'sagittal' | 'xray';
+  viewType: '3d' | 'axial' | 'coronal' | 'sagittal' | 'xray' | string;
   isKeyImaging?: boolean;
+  sha256Hash?: string;
+  checksumVerificationStatus?: 'unverified' | 'client_declared' | 'verified_server' | string;
+  uploaderId?: string;
+  storageProvider?: 'local' | 'supabase' | string;
+  status?: string;
+}
+
+export interface UploadSessionResponse {
+  sessionId: string;
+  uploadUrl: string;
+  uploadMethod: 'signed-put' | 'resumable-tus';
+  storagePath: string;
+  bucketName: string;
+  expiresAt: string;
+  expiresInSeconds: number;
+  tusEndpoint?: string;
+  uploadToken?: string;
+  signedPutUrl?: string;
+  chunkSizeBytes?: number;
+  headers?: Record<string, string>;
+  metadata?: Record<string, string>;
+  maxSizeBytes: number;
+  planTier: string;
+}
+
+export interface SignedUrlResponse {
+  url: string;
+  signedUrl?: string;
+  token: string;
+  expiresAt: string;
+  expiresInSeconds: number;
 }
 
 export interface CaseItem {
@@ -84,9 +116,12 @@ export interface CaseItem {
   lastUpdated: string;
   surgeryDate: string;
   primarySurgeon: string;
+  primarySurgeonId?: string;
   evaluator: string;
   ownerId: string;
   isShared: boolean;
+  sharedWithIds?: string[];
+  editableByIds?: string[];
   score?: number;
   confidenceInterval?: [number, number];
   needsAttention?: boolean;
@@ -98,11 +133,24 @@ export interface CaseItem {
   files: CaseFile[];
 }
 
+export type UserRole =
+  | 'Chief Surgeon'
+  | 'Attending Surgeon'
+  | 'Fellow'
+  | 'Senior Resident'
+  | 'Junior Resident'
+  | 'Resident'
+  | 'Radiologist'
+  | 'Oral Radiologist'
+  | 'Clinical Research Coordinator'
+  | 'Data Administrator'
+  | 'Administrator';
+
 export interface UserItem {
   id: string;
   name: string;
   email: string;
-  role: 'Chief Surgeon' | 'Attending Surgeon' | 'Fellow' | 'Resident' | 'Oral Radiologist' | 'Administrator';
+  role: UserRole;
   status: 'Active' | 'Invited' | 'Suspended';
   department: string;
   casesCount: number;
@@ -168,11 +216,19 @@ export interface ClinicalDossier {
   recommendation: string;
 }
 
+export type CopilotIntent =
+  | 'conversational'
+  | 'general_question'
+  | 'research_query'
+  | 'case_review'
+  | 'guardrail';
+
 export interface CopilotMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  intent?: CopilotIntent;
   userName?: string;
   userRole?: string;
   caseContextId?: string;
@@ -206,5 +262,203 @@ export interface InsightScoreKpi {
   totalEvaluated: number;
   passRate: number;
   avgConfidence: number;
+}
+
+// =========================================================================
+// Raw Clinical & Postoperative Record Types (Phase 3: OP-15 to OP-21)
+// =========================================================================
+
+export type EpistemicState =
+  | 'observed'
+  | 'missing'
+  | 'not_assessed'
+  | 'not_applicable'
+  | 'uncertain'
+  | 'conflicting';
+
+export type RadiologySource =
+  | 'CBCT'
+  | 'CT 3D'
+  | 'Cephalogram'
+  | 'Panoramic'
+  | 'Intraoral Scan'
+  | 'MRI'
+  | 'Standard X-ray';
+
+export type RadiologyMethod =
+  | 'manual_caliper'
+  | '3d_multiplanar_reconstruction'
+  | 'volumetric_segmentation'
+  | 'visual_inspection';
+
+export type VerificationStatus =
+  | 'pending_review'
+  | 'verified'
+  | 'refuted'
+  | 'amended';
+
+export interface ClinicalExaminationFinding {
+  item: string;
+  description: string;
+  observedValue?: string | number;
+  unit?: string;
+  epistemicState?: EpistemicState;
+}
+
+export interface ClinicalExaminationRecord {
+  id: string;
+  caseId: string;
+  examinerId: string;
+  examinerName?: string;
+  examinerRole?: string;
+  examDate: string;
+  clinicalStage: string;
+  domain: string;
+  notes?: string;
+  epistemicState: EpistemicState;
+  stateReason?: string;
+  findings: ClinicalExaminationFinding[];
+  createdAt: string;
+}
+
+export interface QuestionnaireItemResponse {
+  itemCode: string;
+  question: string;
+  rawValue?: string | number | boolean;
+  responseLabel?: string;
+  epistemicState: EpistemicState;
+  notes?: string;
+}
+
+export interface PatientQuestionnaireRecord {
+  id: string;
+  caseId: string;
+  instrumentName: string;
+  instrumentVersion: string;
+  respondentType: 'patient' | 'proxy' | 'parent';
+  completionDate: string;
+  responses: QuestionnaireItemResponse[];
+  epistemicState: EpistemicState;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export interface RadiologicalObservationRecord {
+  id: string;
+  caseId: string;
+  anatomicalRegion: string;
+  observationText: string;
+  observationSource: RadiologySource;
+  observationMethod: RadiologyMethod;
+  imagingFileId?: string;
+  measurementValue?: number;
+  measurementUnit?: string;
+  referenceRange?: [number, number];
+  epistemicState: EpistemicState;
+  epistemicNotes?: string;
+  recordedBy: string;
+  reviewerId?: string;
+  reviewerRole?: string;
+  reviewTimestamp?: string;
+  verificationStatus: VerificationStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type ImagingJobType = 'inspect_ct_volume' | 'export_bone_surface' | 'surface_mirror_distance';
+export type ImagingJobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+export type ImagingScanEpoch = 'pre_op' | 'post_op' | 'baseline' | 'followup';
+export type ImagingHumanReviewStatus =
+  | 'AUTOMATED_EXTRACTION_UNCONFIRMED'
+  | 'VERIFIED_BY_RADIOLOGY_TECHNOLOGIST'
+  | 'VERIFIED_BY_ATTENDING_RADIOLOGIST'
+  | 'VERIFIED_BY_OPERATING_SURGEON';
+
+export interface ImagingEvidenceMeasurement {
+  measurement_id: string;
+  construct: string;
+  anatomical_subsite: string;
+  measurement_category: string;
+  numerical_value: number | null;
+  unit: string;
+  method: string;
+  reference_frame: string;
+  quality_flag: string;
+  supporting_evidence_id: string;
+  uncertainty_margin?: {
+    confidence_interval_95?: [number, number];
+    std_error?: number;
+  };
+}
+
+export interface ImagingEvidenceContract {
+  contract_version: string;
+  pseudonymous_case_id: string;
+  imaging_modality?: string;
+  anatomical_regions_imaged?: string[];
+  study_metadata?: {
+    scan_epoch?: string;
+    series_instance_hash?: string;
+    source_reference_id?: string;
+  };
+  technical_parameters?: {
+    slice_thickness_mm?: number;
+    reconstruction_kernel?: string;
+    gantry_tilt_degrees?: number;
+    voxel_size_xyz_mm?: number[];
+  };
+  image_quality_audit?: {
+    dimensions_xyz?: number[];
+    voxel_spacing_xyz_mm?: number[];
+    scalar_range_hu?: number[];
+    slice_thickness_mm?: number;
+    is_fine_slice_compliant?: boolean;
+    metal_hardware_artifact_severity?: string;
+    patient_motion_artifact_present?: boolean;
+    field_of_view_adequacy?: string;
+    usable_for_3d_mirroring?: boolean;
+    unusable_reason_codes?: string[];
+  };
+  measurements?: ImagingEvidenceMeasurement[];
+  provenance?: {
+    software_pipeline_name?: string;
+    pipeline_version?: string;
+    model_identifier?: string | null;
+    execution_timestamp?: string;
+  };
+  human_review_status?: ImagingHumanReviewStatus | string;
+  limitations_and_uncertainty?: string[];
+  // Inspect / export-surface subset fields
+  execution_status?: string;
+  mesh_statistics?: {
+    number_of_vertices?: number;
+    number_of_triangles?: number;
+  };
+}
+
+export interface ImagingJob {
+  id: string;
+  caseId: string;
+  sourceFileId: string;
+  secondaryFileId?: string;
+  scanEpoch: ImagingScanEpoch;
+  outputMeshFileId?: string;
+  mirroredMeshFileId?: string;
+  jobType: ImagingJobType;
+  status: ImagingJobStatus;
+  parameters: Record<string, unknown>;
+  resultContract?: ImagingEvidenceContract | null;
+  humanReviewStatus: ImagingHumanReviewStatus;
+  workerPipelineVersion?: string;
+  attemptCount: number;
+  maxAttempts: number;
+  idempotencyKey?: string;
+  resultPersistedAt?: string;
+  errorCode?: string;
+  errorMessage?: string;
+  requestedBy: string;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
 }
 

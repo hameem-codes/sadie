@@ -60,69 +60,16 @@ export const ClinicalMessageView: React.FC<ClinicalMessageViewProps> = ({
     );
   }
 
-  // AI MESSAGE VIEW: Direct natural conversational flow (NO CARDS), animated progressively
-  const trace = message.thinkingTrace || {
-    duration: '2.4s',
-    searched: [
-      { label: 'Patient CBCT Archive' },
-      { label: 'Operative Transcription' },
-      { label: 'Cephalometric Norms v3.2' },
-      { label: 'NSQIP Clinical Rubric' }
-    ],
-    steps: [
-      `Finding patient DICOM scan: ${scopedCaseName}_PostOp_CBCT.dcm...`,
-      'Calculating 3D cephalometric landmarks (SNA, SNB, Pog, Menton)...',
-      'Calculating airway volumetric clearance and minimum cross-sectional area...',
-      'Verifying procedural benchmarks against NSQIP criteria...',
-      'Synthesizing clinical evaluation decision recommendation...'
-    ],
-    isFinished: true
-  };
-
-  const dossier = message.clinicalDossier || {
-    primarySources: [
-      {
-        badge: 'Op Note',
-        category: 'Operative Note',
-        title: 'Operative Transcription (Section 4)',
-        subtitle: 'Surgical Registry • Verified'
-      },
-      {
-        badge: 'Pathology',
-        category: 'Pathology Record',
-        title: 'Surgical Histopathology Report',
-        subtitle: 'Pathology Accession PATH-2026-4491'
-      },
-      {
-        badge: 'NSQIP',
-        category: 'Quality Standard',
-        title: 'NSQIP Quality Standard Benchmark',
-        subtitle: 'National Surgical Quality Advisory'
-      }
-    ],
-    title: `${queryTitle}: Clinical Evaluation`,
-    scopedCaseName: scopedCaseName,
-    scopedCaseId: scopedCaseId,
-    findings: [
-      {
-        text: 'Adherence verified against operative transcription',
-        badge: 'Op Note'
-      },
-      {
-        text: 'Histopathology examination confirms benign tissue morphology with negative surgical margins',
-        badge: 'Pathology'
-      },
-      {
-        text: 'Procedural benchmarks remain compliant with NSQIP criteria',
-        badge: 'NSQIP'
-      }
-    ],
-    contextNote: 'Grounded in all standard dossier records and quality metrics for this case.',
-    recommendation: 'Patient records reflect low complication risk (Low (2.4%)). Continue planned clinical protocol.'
-  };
+  // AI MESSAGE VIEW: Render sections strictly when present and supported by retrieved data
+  const trace = message.thinkingTrace;
+  const dossier = message.clinicalDossier;
+  const sources = message.sources;
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(`${dossier.title}\n\n${dossier.recommendation}`);
+    const copyText = dossier
+      ? `${dossier.title}\n\n${message.content}\n\n${dossier.recommendation}`
+      : message.content;
+    navigator.clipboard.writeText(copyText);
     setCopied(true);
     toast({ type: 'success', title: 'Copied to clipboard' });
     setTimeout(() => setCopied(false), 2000);
@@ -140,184 +87,222 @@ export const ClinicalMessageView: React.FC<ClinicalMessageViewProps> = ({
             ✦
           </div>
           <span className="font-semibold text-sm text-primary">SADIE</span>
-          <span className="text-xs text-muted">• {message.timestamp || '12:04 AM'}</span>
+          <span className="text-xs text-muted">• {message.timestamp || 'Just now'}</span>
         </div>
       </div>
 
-      {/* 2. THINKING TRACE: Minimal hairline accordion in flow (No card) */}
-      <div
-        className="animate-reply-in border-l-2 border-border-hairline pl-4 my-2.5"
-        style={{ animationDelay: '120ms' }}
-      >
-        <button
-          type="button"
-          onClick={() => setIsThinkingExpanded(!isThinkingExpanded)}
-          className="flex items-center gap-2 text-sm text-muted hover:text-primary transition-colors cursor-pointer group"
+      {/* 2. THINKING TRACE: Rendered only when trace steps exist */}
+      {trace && trace.steps.length > 0 && (
+        <div
+          className="animate-reply-in border-l-2 border-border-hairline pl-4 my-2.5"
+          style={{ animationDelay: '120ms' }}
         >
-          {isThinkingExpanded ? (
-            <ChevronUp className="w-4 h-4 group-hover:text-primary" />
-          ) : (
-            <ChevronDown className="w-4 h-4 group-hover:text-primary" />
-          )}
-          <span className="font-mono text-sm text-secondary group-hover:text-primary">
-            Worked for {trace.duration || '2.4s'}
-          </span>
-          <span className="text-xs text-muted ml-1">
-            ({trace.steps.length} reasoning steps • {isThinkingExpanded ? 'hide' : 'view trace'})
-          </span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setIsThinkingExpanded(!isThinkingExpanded)}
+            className="flex items-center gap-2 text-sm text-muted hover:text-primary transition-colors cursor-pointer group"
+          >
+            {isThinkingExpanded ? (
+              <ChevronUp className="w-4 h-4 group-hover:text-primary" />
+            ) : (
+              <ChevronDown className="w-4 h-4 group-hover:text-primary" />
+            )}
+            <span className="font-mono text-sm text-secondary group-hover:text-primary">
+              Worked for {trace.duration || '0.4s'}
+            </span>
+            <span className="text-xs text-muted ml-1">
+              ({trace.steps.length} reasoning steps • {isThinkingExpanded ? 'hide' : 'view trace'})
+            </span>
+          </button>
 
-        {isThinkingExpanded && (
-          <div className="mt-3 space-y-3 text-sm text-secondary animate-reply-in">
-            {/* Searched Sources */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-muted text-xs flex items-center gap-1">
-                <Globe className="w-3.5 h-3.5 text-muted" /> Searched:
-              </span>
-              {trace.searched.map((s, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-elevated border border-border-hairline text-secondary font-mono"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5E8]" />
-                  {s.label}
-                </span>
-              ))}
-            </div>
-
-            {/* Step list */}
-            <div className="space-y-2 pl-1 my-2.5">
-              {trace.steps.map((step, idx) => (
-                <div key={idx} className="flex items-start gap-2.5 text-sm">
-                  <span className="text-[#8EC5E8] mt-0.5 text-xs">✓</span>
-                  <span className="text-secondary leading-relaxed">{step}</span>
+          {isThinkingExpanded && (
+            <div className="mt-3 space-y-3 text-sm text-secondary animate-reply-in">
+              {trace.searched && trace.searched.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-muted text-xs flex items-center gap-1">
+                    <Globe className="w-3.5 h-3.5 text-muted" /> Searched:
+                  </span>
+                  {trace.searched.map((s, idx) => (
+                    <span
+                      key={idx}
+                      className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-elevated border border-border-hairline text-secondary font-mono"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5E8]" />
+                      {s.label}
+                    </span>
+                  ))}
                 </div>
-              ))}
-              <div className="flex items-center gap-2 text-sm text-[#8EC5E8] pt-1 font-medium">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Finished analysis node</span>
+              )}
+
+              <div className="space-y-2 pl-1 my-2.5">
+                {trace.steps.map((step, idx) => (
+                  <div key={idx} className="flex items-start gap-2.5 text-sm">
+                    <span className="text-[#8EC5E8] mt-0.5 text-xs">✓</span>
+                    <span className="text-secondary leading-relaxed">{step}</span>
+                  </div>
+                ))}
+                <div className="flex items-center gap-2 text-sm text-[#8EC5E8] pt-1 font-medium">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Finished</span>
+                </div>
               </div>
             </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. PRIMARY SOURCES: Rendered only when actual sources exist */}
+      {dossier && dossier.primarySources && dossier.primarySources.length > 0 && (
+        <div
+          className="animate-reply-in space-y-2.5 pt-1"
+          style={{ animationDelay: '200ms' }}
+        >
+          <div className="flex items-center gap-2 text-sm text-muted">
+            <span>≡ Primary Sources ({dossier.primarySources.length})</span>
           </div>
-        )}
-      </div>
 
-      {/* 3. PRIMARY SOURCES: Inline sleek pill tags (No cards!) */}
-      <div
-        className="animate-reply-in space-y-2.5 pt-1"
-        style={{ animationDelay: '200ms' }}
-      >
-        <div className="flex items-center gap-2 text-sm text-muted">
-          <span>≡ Primary Sources ({dossier.primarySources.length})</span>
-        </div>
+          <div className="flex flex-wrap gap-2.5">
+            {dossier.primarySources.map((src, i) => {
+              const isOp = src.badge.toLowerCase().includes('op') || src.badge.toLowerCase().includes('full');
+              const isPath = src.badge.toLowerCase().includes('path') || src.badge.toLowerCase().includes('abstract');
+              const badgeClasses = isOp
+                ? 'bg-[#8EC5E8]/15 text-[#8EC5E8] border-[#8EC5E8]/30'
+                : isPath
+                ? 'bg-[#F2E6C8]/15 text-[#c29d38] dark:text-[#F2E6C8] border-[#F2E6C8]/30'
+                : 'bg-[#C8623C]/15 text-[#C8623C] dark:text-[#E08A68] border-[#C8623C]/30';
 
-        <div className="flex flex-wrap gap-2.5">
-          {dossier.primarySources.map((src, i) => {
-            const isOp = src.badge.toLowerCase().includes('op');
-            const isPath = src.badge.toLowerCase().includes('path');
-            const badgeClasses = isOp
-              ? 'bg-[#8EC5E8]/15 text-[#8EC5E8] border-[#8EC5E8]/30'
-              : isPath
-              ? 'bg-[#F2E6C8]/15 text-[#c29d38] dark:text-[#F2E6C8] border-[#F2E6C8]/30'
-              : 'bg-[#C8623C]/15 text-[#C8623C] dark:text-[#E08A68] border-[#C8623C]/30';
-
-            return (
-              <button
-                key={i}
-                type="button"
-                onClick={() => setViewingSource(src)}
-                className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-pill bg-elevated border border-border-hairline hover:border-accent/40 hover:bg-elevated-hover text-sm text-primary transition-all hover-lift cursor-pointer group"
-                title="Click to view document with genie animation"
-              >
-                <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${badgeClasses}`}>
-                  {src.badge}
-                </span>
-                <span className="font-medium text-sm text-primary truncate max-w-[240px] group-hover:text-accent transition-colors">
-                  {src.title}
-                </span>
-                <span className="text-xs text-muted hidden md:inline truncate max-w-[160px]">
-                  • {src.category}
-                </span>
-                <span className="text-xs text-accent opacity-0 group-hover:opacity-100 transition-opacity">
-                  ↗
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 4. HEADLINE: Direct typography flow (No card) */}
-      <div
-        className="animate-reply-in pt-2.5 space-y-1.5"
-        style={{ animationDelay: '280ms' }}
-      >
-        <h3 className="font-serif text-3xl sm:text-4xl font-medium text-primary tracking-tight leading-tight">
-          {dossier.title}
-        </h3>
-        <p className="text-sm sm:text-base text-secondary leading-relaxed">
-          Clinical evaluation analysis for query: <strong className="text-primary font-semibold">"{queryTitle}"</strong>
-        </p>
-      </div>
-
-      {/* 5. FINDINGS ANALYSIS: Clean text list directly on canvas */}
-      <div
-        className="animate-reply-in space-y-2.5 pt-2"
-        style={{ animationDelay: '360ms' }}
-      >
-        <h4 className="text-sm font-semibold text-primary uppercase tracking-wider">
-          1. Case Findings Analysis
-        </h4>
-        <ul className="space-y-3 text-base sm:text-[17px] text-secondary pl-1">
-          {dossier.findings.map((f, i) => {
-            const isOp = f.badge.toLowerCase().includes('op');
-            const isPath = f.badge.toLowerCase().includes('path');
-            const badgeClasses = isOp
-              ? 'bg-[#8EC5E8]/15 text-[#8EC5E8] border-[#8EC5E8]/30'
-              : isPath
-              ? 'bg-[#F2E6C8]/15 text-[#c29d38] dark:text-[#F2E6C8] border-[#F2E6C8]/30'
-              : 'bg-[#C8623C]/15 text-[#C8623C] dark:text-[#E08A68] border-[#C8623C]/30';
-
-            return (
-              <li key={i} className="flex items-start gap-3">
-                <span className="text-muted mt-1 text-sm">•</span>
-                <span className="leading-relaxed">
-                  {f.text}{' '}
-                  <span className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full border ml-1.5 ${badgeClasses}`}>
-                    {f.badge}
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setViewingSource(src)}
+                  className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-pill bg-elevated border border-border-hairline hover:border-accent/40 hover:bg-elevated-hover text-sm text-primary transition-all hover-lift cursor-pointer group"
+                  title="Click to inspect source details"
+                >
+                  <span className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full border ${badgeClasses}`}>
+                    {src.badge}
                   </span>
-                </span>
+                  <span className="font-medium text-sm text-primary truncate max-w-[240px] group-hover:text-accent transition-colors">
+                    {src.title}
+                  </span>
+                  <span className="text-xs text-muted hidden md:inline truncate max-w-[160px]">
+                    • {src.category}
+                  </span>
+                  <span className="text-xs text-accent opacity-0 group-hover:opacity-100 transition-opacity">
+                    ↗
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* 4. MAIN RESPONSE CONTENT */}
+      {dossier ? (
+        <div
+          className="animate-reply-in pt-2.5 space-y-2"
+          style={{ animationDelay: '280ms' }}
+        >
+          <h3 className="font-serif text-3xl sm:text-4xl font-medium text-primary tracking-tight leading-tight">
+            {dossier.title}
+          </h3>
+          <p className="text-base sm:text-[17px] text-secondary leading-relaxed whitespace-pre-line">
+            {message.content}
+          </p>
+        </div>
+      ) : (
+        <div className="animate-reply-in pt-1">
+          <p className="text-base sm:text-[17px] text-primary leading-relaxed whitespace-pre-line">
+            {message.content}
+          </p>
+        </div>
+      )}
+
+      {/* 4b. RESEARCH CITATIONS: Rendered only when genuine citations exist */}
+      {sources && sources.length > 0 && (
+        <div className="animate-reply-in space-y-2 pt-1">
+          <h4 className="text-sm font-semibold text-primary uppercase tracking-wider">
+            Research Citations ({sources.length})
+          </h4>
+          <ul className="space-y-2 text-sm text-secondary pl-1">
+            {sources.map((src, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <BookOpen className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-medium text-primary">{src.title}</span>
+                  <span className="block text-xs text-muted">{src.ref}</span>
+                </div>
               </li>
-            );
-          })}
-        </ul>
-      </div>
+            ))}
+          </ul>
+        </div>
+      )}
 
-      {/* 6. CONTEXT CONSIDERATION */}
-      <div
-        className="animate-reply-in space-y-2 pt-2"
-        style={{ animationDelay: '440ms' }}
-      >
-        <h4 className="text-sm font-semibold text-primary uppercase tracking-wider">
-          2. Attached Context Consideration
-        </h4>
-        <p className="text-base sm:text-[17px] text-secondary leading-relaxed pl-1">
-          {dossier.contextNote}
-        </p>
-      </div>
+      {/* 5. FINDINGS ANALYSIS: Rendered only when dossier findings exist */}
+      {dossier && dossier.findings && dossier.findings.length > 0 && (
+        <div
+          className="animate-reply-in space-y-2.5 pt-2"
+          style={{ animationDelay: '360ms' }}
+        >
+          <h4 className="text-sm font-semibold text-primary uppercase tracking-wider">
+            1. Case Findings Analysis
+          </h4>
+          <ul className="space-y-3 text-base sm:text-[17px] text-secondary pl-1">
+            {dossier.findings.map((f, i) => {
+              const isOp = f.badge.toLowerCase().includes('op') || f.badge.toLowerCase().includes('full');
+              const isPath = f.badge.toLowerCase().includes('path') || f.badge.toLowerCase().includes('abstract');
+              const badgeClasses = isOp
+                ? 'bg-[#8EC5E8]/15 text-[#8EC5E8] border-[#8EC5E8]/30'
+                : isPath
+                ? 'bg-[#F2E6C8]/15 text-[#c29d38] dark:text-[#F2E6C8] border-[#F2E6C8]/30'
+                : 'bg-[#C8623C]/15 text-[#C8623C] dark:text-[#E08A68] border-[#C8623C]/30';
 
-      {/* 7. SYNTHESIZED RECOMMENDATION: Editorial Sky Blue accent line (No green) */}
-      <div
-        className="animate-reply-in border-l-3 border-[#8EC5E8] bg-[#8EC5E8]/[0.08] dark:bg-[#8EC5E8]/[0.04] pl-5 py-3.5 my-3.5 rounded-r-lg text-base sm:text-[17px] text-secondary leading-relaxed"
-        style={{ animationDelay: '520ms' }}
-      >
-        <strong className="text-accent dark:text-[#8EC5E8] font-semibold block mb-1 text-xs sm:text-sm uppercase tracking-wider">
-          Synthesized Recommendation:
-        </strong>
-        <p className="text-primary text-base sm:text-[17px] leading-relaxed">
-          {dossier.recommendation}
-        </p>
-      </div>
+              return (
+                <li key={i} className="flex items-start gap-3">
+                  <span className="text-muted mt-1 text-sm">•</span>
+                  <span className="leading-relaxed">
+                    {f.text}{' '}
+                    <span className={`inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full border ml-1.5 ${badgeClasses}`}>
+                      {f.badge}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {/* 6. CONTEXT CONSIDERATION: Rendered only when dossier contextNote exists */}
+      {dossier && dossier.contextNote && (
+        <div
+          className="animate-reply-in space-y-2 pt-2"
+          style={{ animationDelay: '440ms' }}
+        >
+          <h4 className="text-sm font-semibold text-primary uppercase tracking-wider">
+            2. Attached Context Consideration
+          </h4>
+          <p className="text-base sm:text-[17px] text-secondary leading-relaxed pl-1">
+            {dossier.contextNote}
+          </p>
+        </div>
+      )}
+
+      {/* 7. GOVERNANCE / SYNTHESIS NOTE: Rendered only when dossier recommendation exists */}
+      {dossier && dossier.recommendation && (
+        <div
+          className="animate-reply-in border-l-3 border-[#8EC5E8] bg-[#8EC5E8]/[0.08] dark:bg-[#8EC5E8]/[0.04] pl-5 py-3.5 my-3.5 rounded-r-lg text-base sm:text-[17px] text-secondary leading-relaxed"
+          style={{ animationDelay: '520ms' }}
+        >
+          <strong className="text-accent dark:text-[#8EC5E8] font-semibold block mb-1 text-xs sm:text-sm uppercase tracking-wider">
+            Clinical Governance Note:
+          </strong>
+          <p className="text-primary text-base sm:text-[17px] leading-relaxed">
+            {dossier.recommendation}
+          </p>
+        </div>
+      )}
 
       {/* 8. ACTION TOOLBAR: Minimal inline pills */}
       <div

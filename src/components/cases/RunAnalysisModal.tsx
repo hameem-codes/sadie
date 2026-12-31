@@ -1,16 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
-  Check,
   Loader2,
-  Sparkles,
-  ArrowRight,
+  ShieldAlert,
   ShieldCheck,
-  CheckCircle2
+  CheckCircle2,
+  AlertTriangle,
+  Cpu,
+  RotateCcw,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
-import { AnimatedNumber } from '../ui/AnimatedNumber';
-import { CaseItem } from '../../types';
+import { CaseFile, CaseItem, ImagingJob, ImagingJobType, ImagingScanEpoch } from '../../types';
 import { api } from '../../services/api';
 import { useToast } from '../ui/Toast';
 
@@ -18,121 +18,115 @@ export interface RunAnalysisModalProps {
   isOpen: boolean;
   onClose: () => void;
   caseItem: CaseItem | null;
+  files?: CaseFile[];
+  activeJobs?: ImagingJob[];
   onComplete?: (updatedCase: CaseItem) => void;
+  onImagingJobCreated?: (job: ImagingJob) => void;
 }
 
-interface StepConfig {
-  title: string;
-  detail: string;
-  metric: string;
-  durationMs: number;
-}
+const VOLUMETRIC_EXTENSIONS = ['.nrrd', '.nhdr', '.nii', '.nii.gz', '.dcm', '.dicom'];
 
-const ANALYSIS_STEPS: StepConfig[] = [
-  {
-    title: 'Volumetric Ingestion & DICOM Parsing',
-    detail: 'Loading 512×512 axial slices (FOV 180mm), verifying isotropic 0.4mm voxel spacing',
-    metric: '512 slices verified • Isotropic 0.38mm',
-    durationMs: 700
-  },
-  {
-    title: 'Streak Artifact & Metal Scatter Cleansing',
-    detail: 'Suppressing high-Z beam hardening from orthodontic brackets & titanium osteosynthesis screws',
-    metric: 'Streak artifacts suppressed • SNR +4.2 dB',
-    durationMs: 800
-  },
-  {
-    title: '3D Anatomical Landmark Localization',
-    detail: 'Auto-detecting 48 cranial coordinates (S, N, A, B, Pog, Me, ANS, PNS, Or, Po)',
-    metric: '48/48 landmarks tracked (±0.18mm conf)',
-    durationMs: 900
-  },
-  {
-    title: 'CAD/CAM Surgical Wafer & Vector Discrepancy',
-    detail: 'Computing osteotomy vectors, maxillary roll/pitch/yaw & mandibular setback tolerances',
-    metric: 'Advancement 4.5mm • Roll < 0.3° aligned',
-    durationMs: 850
-  },
-  {
-    title: 'Consensus Rubric Synthesis & Outcome Scoring',
-    detail: 'Benchmarking against SADIE v3.2 standards & evaluating 95% confidence intervals',
-    metric: 'Score synthesized • 95% CI generated',
-    durationMs: 750
-  }
-];
+function isProcessableVolume(filename: string): boolean {
+  const lower = filename.toLowerCase();
+  return VOLUMETRIC_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
 
 export const RunAnalysisModal: React.FC<RunAnalysisModalProps> = ({
   isOpen,
   onClose,
   caseItem,
-  onComplete
+  files = [],
+  activeJobs = [],
+  onImagingJobCreated,
 }) => {
   const { toast } = useToast();
-  const [currentStep, setCurrentStep] = useState<number>(0);
-  const [isCompleted, setIsCompleted] = useState<boolean>(false);
-  const [progressPercent, setProgressPercent] = useState<number>(0);
-  const [updatedResult, setUpdatedResult] = useState<CaseItem | null>(null);
-  const timerRef = useRef<any>(null);
-  const caseItemRef = useRef(caseItem);
-  caseItemRef.current = caseItem;
-  const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  const [guardrailStatus, setGuardrailStatus] = useState<'checking' | 'blocked' | 'error'>('checking');
+  const [guardrailMessage, setGuardrailMessage] = useState<string>('');
+  const [selectedFileId, setSelectedFileId] = useState<string>('');
+  const [secondaryFileId, setSecondaryFileId] = useState<string>('');
+  const [scanEpoch, setScanEpoch] = useState<ImagingScanEpoch>('post_op');
+  const [jobType, setJobType] = useState<ImagingJobType>('surface_mirror_distance');
+  const [affectedSide, setAffectedSide] = useState<'left' | 'right'>('left');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedJob, setSubmittedJob] = useState<ImagingJob | null>(null);
+
+  const volumeFiles = useMemo(() => {
+    const source = files.length > 0 ? files : caseItem?.files || [];
+    return source.filter((f) => isProcessableVolume(f.name));
+  }, [files, caseItem?.files]);
 
   useEffect(() => {
     if (!isOpen || !caseItem?.id) {
-      setCurrentStep(0);
-      setIsCompleted(false);
-      setProgressPercent(0);
-      setUpdatedResult(null);
-      if (timerRef.current) clearTimeout(timerRef.current);
+      setSubmittedJob(null);
       return;
     }
 
-    // Reset when modal opens
-    setCurrentStep(0);
-    setIsCompleted(false);
-    setProgressPercent(15);
-    setUpdatedResult(null);
+    if (volumeFiles.length > 0 && !volumeFiles.some((f) => f.id === selectedFileId)) {
+      setSelectedFileId(volumeFiles[0].id);
+    }
 
-    let stepIndex = 0;
+    let cancelled = false;
+    setGuardrailStatus('checking');
 
-    const executeNextStep = () => {
-      if (stepIndex < ANALYSIS_STEPS.length - 1) {
-        stepIndex++;
-        setCurrentStep(stepIndex);
-        setProgressPercent(Math.round(((stepIndex + 1) / ANALYSIS_STEPS.length) * 94));
-        timerRef.current = setTimeout(executeNextStep, ANALYSIS_STEPS[stepIndex].durationMs);
-      } else {
-        const targetId = caseItemRef.current?.id;
-        if (!targetId) return;
-
-        api.runAnalysis(targetId)
-          .then((result) => {
-            setUpdatedResult(result);
-            setProgressPercent(100);
-            setIsCompleted(true);
-            if (onCompleteRef.current) onCompleteRef.current(result);
-            toast({
-              type: 'success',
-              title: 'Radiomic Evaluation Complete',
-              message: `Final Outcome Score: ${result.score}% for ${result.patientName}`
-            });
-          })
-          .catch(() => {
-            toast({ type: 'error', title: 'Analysis evaluation failed' });
-            setIsCompleted(true);
-          });
-      }
-    };
-
-    timerRef.current = setTimeout(executeNextStep, ANALYSIS_STEPS[0].durationMs);
+    // Query the real backend guardrail endpoint instead of animating simulated progress
+    api.runAnalysis(caseItem.id)
+      .then(() => {
+        if (!cancelled) {
+          setGuardrailStatus('blocked');
+          setGuardrailMessage('Automated clinical outcome grading remains governed by formal consensus policy.');
+        }
+      })
+      .catch((err: any) => {
+        if (cancelled) return;
+        if (err?.code === 'CLINICAL_GUARDRAIL_BLOCKED' || err?.status === 501) {
+          setGuardrailStatus('blocked');
+          setGuardrailMessage(
+            err?.message ||
+              'Automated clinical evaluation and rubric scoring are strictly prohibited by safety policy.'
+          );
+        } else {
+          setGuardrailStatus('error');
+          setGuardrailMessage(err?.message || 'Unable to verify clinical evaluation lock status.');
+        }
+      });
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      cancelled = true;
     };
-  }, [isOpen, caseItem?.id]);
+  }, [isOpen, caseItem?.id, volumeFiles, selectedFileId]);
+
+  const handleQueueWorkerJob = async () => {
+    if (!caseItem || !selectedFileId) return;
+    setIsSubmitting(true);
+    try {
+      const created = await api.createImagingJob(caseItem.id, {
+        sourceFileId: selectedFileId,
+        secondaryFileId: secondaryFileId || undefined,
+        scanEpoch,
+        jobType,
+        parameters: { affectedSide },
+      });
+      setSubmittedJob(created);
+      onImagingJobCreated?.(created);
+      toast({
+        type: 'success',
+        title: '3D Slicer Job Queued',
+        message: `Queued ${jobType} (${scanEpoch}) for worker execution.`,
+      });
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Failed to Queue Imaging Job',
+        message: err?.message || 'Could not queue asynchronous 3D Slicer job.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   if (!caseItem) return null;
+
+  const latestTrackedJob = submittedJob || activeJobs[0] || null;
 
   return (
     <Modal
@@ -141,11 +135,11 @@ export const RunAnalysisModal: React.FC<RunAnalysisModalProps> = ({
       title={
         <div className="flex items-center gap-2.5">
           <div className="p-2 rounded-lg bg-[#8EC5E8]/10 text-[#8EC5E8] border border-[#8EC5E8]/20">
-            <Sparkles className="w-5 h-5 text-[#8EC5E8]" />
+            <Cpu className="w-5 h-5 text-[#8EC5E8]" />
           </div>
           <div>
             <h3 className="font-serif text-xl sm:text-2xl font-medium tracking-tight text-primary leading-tight">
-              {isCompleted ? 'Evaluation Complete' : 'Executing Radiomic Analysis'}
+              3D Imaging Processing & Safety Status
             </h3>
             <span className="text-xs text-muted block mt-0.5">
               {caseItem.patientName} ({caseItem.caseNumber}) • {caseItem.procedure}
@@ -156,184 +150,180 @@ export const RunAnalysisModal: React.FC<RunAnalysisModalProps> = ({
       maxWidth="xl"
       headerBorder={true}
     >
-      <div className="space-y-4 pt-1 select-none">
-        {/* Progress Bar & Header Status */}
-        <div className="p-3.5 rounded-xl bg-surface/70 border border-border-hairline space-y-2">
+      <div className="space-y-4 pt-1">
+        {/* Governance Lock Notice (Real Backend /analyze Result) */}
+        <div className="p-3.5 rounded-xl bg-surface/70 border border-border-hairline space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="text-secondary font-medium flex items-center gap-2">
-              {isCompleted ? (
-                <>
-                  <CheckCircle2 className="w-4 h-4 text-[#a3ffb2]" />
-                  <span className="text-[#a3ffb2] font-semibold">All 5 Analysis Pipeline Tasks Complete</span>
-                </>
+            <span className="font-semibold text-primary flex items-center gap-2">
+              {guardrailStatus === 'checking' ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#8EC5E8]" />
               ) : (
-                <>
-                  <Loader2 className="w-4 h-4 text-[#8EC5E8] animate-spin" />
-                  <span>Pipeline Task {currentStep + 1} of {ANALYSIS_STEPS.length} in progress...</span>
-                </>
+                <ShieldAlert className="w-4 h-4 text-status-failed" />
               )}
+              Automated Outcome Scoring: Governance-Locked
             </span>
-            <span className="font-mono text-primary text-xs font-semibold">
-              {progressPercent}%
+            <span className="font-mono text-[10px] px-2 py-0.5 rounded-pill bg-elevated border border-border-hairline text-muted">
+              HTTP 501 ENFORCED
             </span>
           </div>
-
-          {/* Animated gradient progress bar */}
-          <div className="w-full h-2 rounded-full bg-base overflow-hidden border border-white/5">
-            <div
-              className="h-full bg-gradient-to-r from-[#8EC5E8] to-[#a3ffb2] transition-all duration-500 ease-out rounded-full"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+          <p className="text-xs text-secondary leading-relaxed">
+            {guardrailMessage || 'Checking clinical governance lock status...'}
+          </p>
         </div>
 
-        {/* Vertical Timeline of Analysis Tasks */}
-        <div className="space-y-4 px-1">
-          {ANALYSIS_STEPS.map((step, idx) => {
-            const isStepFinished = isCompleted || idx < currentStep;
-            const isStepActive = !isCompleted && idx === currentStep;
-            const isStepPending = idx > currentStep && !isCompleted;
+        {/* Real 3D Slicer Asynchronous Job Launcher */}
+        <div className="p-4 rounded-xl bg-surface border border-border-hairline space-y-3">
+          <div className="flex items-center justify-between">
+            <h4 className="text-sm font-medium text-primary flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-status-completed" />
+              Asynchronous 3D Slicer Evidence Extraction
+            </h4>
+            <span className="text-[11px] font-mono text-muted">Unconfirmed Geometric Telemetry Only</span>
+          </div>
 
-            return (
-              <div key={step.title} className="relative flex items-start gap-3.5 group">
-                {/* Vertical connector line */}
-                {idx < ANALYSIS_STEPS.length - 1 && (
-                  <div
-                    className={`absolute left-[15px] top-[28px] bottom-[-16px] w-[2px] transition-colors duration-500 ${
-                      isStepFinished ? 'bg-[#2f6b3a]' : 'bg-white/10'
-                    }`}
-                  />
-                )}
-
-                {/* Node Indicator */}
-                <div
-                  className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center transition-all duration-300 z-10 ${
-                    isStepFinished
-                      ? 'bg-[#122415] border border-[#2f6b3a] text-[#a3ffb2] shadow-sm'
-                      : isStepActive
-                      ? 'bg-[#142838] border-2 border-[#8EC5E8] text-[#8EC5E8] shadow-[0_0_12px_rgba(142,197,232,0.35)] animate-pulse'
-                      : 'bg-elevated/70 border border-white/10 text-muted'
-                  }`}
+          {volumeFiles.length === 0 ? (
+            <div className="p-3 rounded-lg bg-base border border-border-hairline text-xs text-secondary">
+              No processable volumetric scans found (requires <code>.nrrd</code>, <code>.nhdr</code>, <code>.nii</code>, <code>.nii.gz</code>, or <code>.dcm/.dicom</code>). Upload a scan in the Imaging Files tab first.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block text-[11px] text-muted mb-1">Primary Volumetric Scan</label>
+                <select
+                  value={selectedFileId}
+                  onChange={(e) => setSelectedFileId(e.target.value)}
+                  className="w-full bg-base border border-border-hairline rounded-lg px-2.5 py-2 text-primary"
                 >
-                  {isStepFinished ? (
-                    <Check className="w-4 h-4" strokeWidth={2.5} />
-                  ) : isStepActive ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-[#8EC5E8]" />
-                  ) : (
-                    <span className="font-mono text-xs text-muted">{idx + 1}</span>
-                  )}
-                </div>
-
-                {/* Step Content */}
-                <div className="flex-1 min-w-0 pt-0.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4
-                      className={`text-sm font-medium transition-colors ${
-                        isStepFinished
-                          ? 'text-white'
-                          : isStepActive
-                          ? 'text-[#8EC5E8]'
-                          : 'text-muted'
-                      }`}
-                    >
-                      {step.title}
-                    </h4>
-
-                    {/* Step Status Badge */}
-                    {isStepFinished ? (
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-pill bg-[#122415] text-[#a3ffb2] border border-[#2f6b3a]/70 whitespace-nowrap">
-                        Completed
-                      </span>
-                    ) : isStepActive ? (
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-pill bg-[#122838] text-[#8EC5E8] border border-[#2b5278] animate-pulse whitespace-nowrap">
-                        Executing...
-                      </span>
-                    ) : (
-                      <span className="text-[10px] font-mono text-muted/60 whitespace-nowrap">
-                        Queued
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="text-xs text-secondary/75 mt-0.5 leading-snug">
-                    {step.detail}
-                  </p>
-
-                  {/* Real-time Metric Snippet once executed */}
-                  {(isStepFinished || isStepActive) && (
-                    <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-mono text-muted px-2 py-0.5 rounded bg-black/40 border border-white/5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5E8]" />
-                      {step.metric}
-                    </div>
-                  )}
-                </div>
+                  {volumeFiles.map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name} ({f.size})
+                    </option>
+                  ))}
+                </select>
               </div>
-            );
-          })}
-        </div>
 
-        {/* Final Execution Result Summary (Revealed when completed) */}
-        {isCompleted && (
-          <div className="p-4 rounded-xl bg-surface border border-border-hairline animate-fade-up space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-border-hairline">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-status-completed" />
+              <div>
+                <label className="block text-[11px] text-muted mb-1">Scan Epoch</label>
+                <select
+                  value={scanEpoch}
+                  onChange={(e) => setScanEpoch(e.target.value as ImagingScanEpoch)}
+                  className="w-full bg-base border border-border-hairline rounded-lg px-2.5 py-2 text-primary"
+                >
+                  <option value="post_op">Post-Operative Follow-Up</option>
+                  <option value="pre_op">Pre-Operative Baseline</option>
+                  <option value="baseline">Baseline Reference</option>
+                  <option value="followup">Long-Term Follow-Up</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-muted mb-1">Worker Pipeline Mode</label>
+                <select
+                  value={jobType}
+                  onChange={(e) => setJobType(e.target.value as ImagingJobType)}
+                  className="w-full bg-base border border-border-hairline rounded-lg px-2.5 py-2 text-primary"
+                >
+                  <option value="surface_mirror_distance">Contralateral Surface Mirror Distance (ICP + STL)</option>
+                  <option value="export_bone_surface">Provisional Bone Surface Export (STL)</option>
+                  <option value="inspect_ct_volume">CT Volume Geometry & Header Audit</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-muted mb-1">Paired Pre-Op / Baseline (Optional)</label>
+                <select
+                  value={secondaryFileId}
+                  onChange={(e) => setSecondaryFileId(e.target.value)}
+                  className="w-full bg-base border border-border-hairline rounded-lg px-2.5 py-2 text-primary"
+                >
+                  <option value="">None (Single-volume / contralateral mirror)</option>
+                  {volumeFiles
+                    .filter((f) => f.id !== selectedFileId)
+                    .map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              {jobType === 'surface_mirror_distance' && (
                 <div>
-                  <h5 className="text-xs font-semibold uppercase tracking-wider text-primary">
-                    Clinical Synthesis Verified
-                  </h5>
-                  <span className="text-[11px] text-muted">
-                    SADIE v3.2 Protocol • Consensus Level 1
-                  </span>
+                  <label className="block text-[11px] text-muted mb-1">Affected Side (Reference vs Target)</label>
+                  <select
+                    value={affectedSide}
+                    onChange={(e) => setAffectedSide(e.target.value as 'left' | 'right')}
+                    className="w-full bg-base border border-border-hairline rounded-lg px-2.5 py-2 text-primary"
+                  >
+                    <option value="left">Left Affected (Mirror Right Reference)</option>
+                    <option value="right">Right Affected (Mirror Left Reference)</option>
+                  </select>
                 </div>
-              </div>
+              )}
+            </div>
+          )}
 
-              <div className="text-right">
-                <span className="text-[10px] text-muted block uppercase">Final Score</span>
-                <span className="font-serif text-2xl font-bold text-status-completed font-mono">
-                  <AnimatedNumber value={`${updatedResult?.score || 94.6}%`} />
+          {latestTrackedJob && (
+            <div className="p-3 rounded-lg bg-base border border-border-hairline text-xs space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-primary">
+                  Job {latestTrackedJob.id} • {latestTrackedJob.jobType} ({latestTrackedJob.scanEpoch})
+                </span>
+                <span className="font-mono px-2 py-0.5 rounded bg-elevated border border-border-hairline text-secondary uppercase text-[10px]">
+                  {latestTrackedJob.status} (Attempt {latestTrackedJob.attemptCount}/{latestTrackedJob.maxAttempts})
                 </span>
               </div>
+              {latestTrackedJob.status === 'failed' && latestTrackedJob.errorMessage && (
+                <div className="text-status-failed flex items-start gap-1.5">
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                  <span>{latestTrackedJob.errorMessage}</span>
+                </div>
+              )}
+              {latestTrackedJob.status === 'succeeded' && (
+                <div className="text-status-completed flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    Evidence persisted ({latestTrackedJob.humanReviewStatus}) — awaiting clinician review.
+                  </span>
+                </div>
+              )}
             </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="p-2 rounded-lg bg-base border border-border-hairline">
-                <span className="text-muted text-[10px] block">Confidence</span>
-                <span className="text-primary font-mono font-medium">[92.8%, 96.4%]</span>
-              </div>
-              <div className="p-2 rounded-lg bg-base border border-border-hairline">
-                <span className="text-muted text-[10px] block">Airway Expansion</span>
-                <span className="text-status-completed font-mono font-medium">+3.6 cm³</span>
-              </div>
-              <div className="p-2 rounded-lg bg-base border border-border-hairline">
-                <span className="text-muted text-[10px] block">Skeletal Symmetry</span>
-                <span className="text-primary font-mono font-medium">0.2mm Dev</span>
-              </div>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-border-hairline">
-          <Button
-            variant="ghost"
-            size="md"
-            onClick={onClose}
-            className="text-secondary hover:text-primary"
-          >
-            {isCompleted ? 'Close' : 'Cancel'}
-          </Button>
-
-          {isCompleted && (
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-border-hairline">
+          <span className="text-[11px] text-muted">
+            No outcome scores, clinical grades, or autonomous diagnoses are generated.
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="md" onClick={onClose} className="text-secondary hover:text-primary">
+              Close
+            </Button>
+            {latestTrackedJob?.status === 'failed' && latestTrackedJob.attemptCount < latestTrackedJob.maxAttempts && caseItem && (
+              <Button
+                variant="outline"
+                size="md"
+                onClick={async () => {
+                  const retried = await api.retryImagingJob(caseItem.id, latestTrackedJob.id);
+                  setSubmittedJob(retried);
+                  onImagingJobCreated?.(retried);
+                }}
+                icon={<RotateCcw className="w-3.5 h-3.5" />}
+                iconPosition="left"
+              >
+                Retry Last Job
+              </Button>
+            )}
             <Button
               variant="primary"
               size="md"
-              onClick={onClose}
-              icon={<ArrowRight className="w-4 h-4" />}
+              disabled={isSubmitting || volumeFiles.length === 0 || !selectedFileId}
+              onClick={handleQueueWorkerJob}
             >
-              View Updated Workspace
+              {isSubmitting ? 'Queuing...' : 'Queue 3D Slicer Extraction'}
             </Button>
-          )}
+          </div>
         </div>
       </div>
     </Modal>

@@ -108,8 +108,16 @@ export const Home: React.FC = () => {
       const updated = await api.runAnalysis(caseId);
       toast({ type: 'success', title: 'Analysis Complete', message: `Score: ${updated.score}%` });
       loadData();
-    } catch (err) {
-      toast({ type: 'error', title: 'Analysis failed' });
+    } catch (err: any) {
+      if (err?.code === 'CLINICAL_GUARDRAIL_BLOCKED' || err?.status === 501) {
+        toast({
+          type: 'warning',
+          title: 'Automated Scoring Disabled',
+          message: 'In compliance with surgical safety governance, automated scoring is locked pending Delphi consensus.'
+        });
+      } else {
+        toast({ type: 'error', title: 'Analysis failed', message: err?.message });
+      }
     }
   };
 

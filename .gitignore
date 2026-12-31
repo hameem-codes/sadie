@@ -51,6 +51,12 @@ references/working/*
 !references/working/.gitkeep
 
 # Data artifacts
+*.sqlite
+*.sqlite3
+*.db
+data/private_storage/*
+data/storage/*
+data/test_storage_*
 data/extracted/*
 !data/extracted/.gitkeep
 data/validated/*
@@ -65,3 +71,13 @@ data/output/*
 # Reports (track markdown documentation and audit records)
 reports/*.tmp
 reports/*.log
+
+# Database backup archives, checksums, and execution metadata (never commit raw dumps)
+*.dump
+*.dump.sha256
+reports/backups/*.dump
+reports/backups/*.sha256
+reports/backups/*.meta.json
+reports/backups/*.sql
+reports/backups/*.tar
+reports/backups/*.gz

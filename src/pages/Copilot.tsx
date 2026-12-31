@@ -10,6 +10,8 @@ import {
   History,
   X,
   Trash2,
+  Edit2,
+  Check,
   ChevronDown,
   RotateCcw,
   Search,
@@ -20,8 +22,7 @@ import {
   Share2,
   FileText
 } from 'lucide-react';
-import { mockCases } from '../data/mockData';
-import { CopilotConversation, CopilotMessage } from '../types';
+import { CaseItem, CopilotConversation, CopilotMessage } from '../types';
 import { api } from '../services/api';
 import { useToast } from '../components/ui/Toast';
 import { ClinicalMessageView } from '../components/ui/ClinicalMessageView';
@@ -34,25 +35,28 @@ export const Copilot: React.FC = () => {
 
   // Core state
   const [conversations, setConversations] = useState<CopilotConversation[]>([]);
+  const [casesList, setCasesList] = useState<CaseItem[]>([]);
   const [activeConvoId, setActiveConvoId] = useState<string>('');
   const [inputMessage, setInputMessage] = useState('');
   const [isSending, setIsSending] = useState(false);
   const [isConfidential, setIsConfidential] = useState(false);
   const [attachedFiles, setAttachedFiles] = useState<string[]>([]);
-  const [lastUserQuery, setLastUserQuery] = useState('Hi');
-  const [reasoningStepIndex, setReasoningStepIndex] = useState(0);
+  const [lastUserQuery, setLastUserQuery] = useState('');
 
   // Optional drawer/modal toggles
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [isContextPanelOpen, setIsContextPanelOpen] = useState(false);
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(mockCases[0]?.id || 'case-101');
+  const [selectedCaseId, setSelectedCaseId] = useState<string>('');
   const [searchHistoryQuery, setSearchHistoryQuery] = useState('');
+  const [renamingConvoId, setRenamingConvoId] = useState<string | null>(null);
+  const [renameTitleValue, setRenameTitleValue] = useState('');
 
   // Conversation state: false = hero landing state, true = active conversation state
   const [isChatActive, setIsChatActive] = useState(false);
 
   useEffect(() => {
     loadConversations();
+    loadCases();
   }, []);
 
   useEffect(() => {
@@ -61,12 +65,24 @@ export const Copilot: React.FC = () => {
     }
   }, [conversations, isChatActive, isSending]);
 
+  const loadCases = async () => {
+    try {
+      const data = await api.getCases();
+      setCasesList(data);
+      if (data.length > 0 && !selectedCaseId) {
+        setSelectedCaseId(data[0].id);
+      }
+    } catch {
+      // Non-fatal if case list cannot be preloaded
+    }
+  };
+
   const loadConversations = async () => {
     try {
       const data = await api.getConversations();
       setConversations(data);
-    } catch {
-      toast({ type: 'error', title: 'Failed to load conversations' });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Failed to load conversations', message: err?.message });
     }
   };
 
@@ -76,14 +92,13 @@ export const Copilot: React.FC = () => {
 
   const handleSendMessage = async (textToSend?: string) => {
     const text = textToSend || inputMessage;
-    if (!text.trim()) return;
+    if (!text.trim() || isSending) return;
 
     const trimmedText = text.trim();
     setLastUserQuery(trimmedText);
     setInputMessage('');
     setIsSending(true);
     setIsChatActive(true);
-    setReasoningStepIndex(0);
 
     const userMsgPlaceholder: CopilotMessage = {
       id: `usr-${Date.now()}`,
@@ -96,7 +111,8 @@ export const Copilot: React.FC = () => {
     if (!targetConvoId) {
       try {
         const newConvo = await api.createConversation(
-          trimmedText.slice(0, 32) + (trimmedText.length > 32 ? '...' : '')
+          trimmedText.slice(0, 32) + (trimmedText.length > 32 ? '...' : ''),
+          selectedCaseId || undefined
         );
         targetConvoId = newConvo.id;
         setActiveConvoId(newConvo.id);
@@ -104,8 +120,8 @@ export const Copilot: React.FC = () => {
           { ...newConvo, messages: [userMsgPlaceholder] },
           ...prev.filter(c => c.id !== newConvo.id)
         ]);
-      } catch {
-        toast({ type: 'error', title: 'Error starting conversation' });
+      } catch (err: any) {
+        toast({ type: 'error', title: 'Error starting conversation', message: err?.message });
         setIsSending(false);
         return;
       }
@@ -115,24 +131,18 @@ export const Copilot: React.FC = () => {
       );
     }
 
-    // Staggered execution of reasoning steps with fluid animation intervals
-    setTimeout(() => setReasoningStepIndex(1), 350);
-    setTimeout(() => setReasoningStepIndex(2), 750);
-    setTimeout(() => setReasoningStepIndex(3), 1150);
-    setTimeout(() => setReasoningStepIndex(4), 1550);
-
-    setTimeout(async () => {
-      try {
-        await api.sendMessage(targetConvoId, trimmedText);
-        const updatedList = await api.getConversations();
-        setConversations(updatedList);
-        setAttachedFiles([]);
-      } catch {
-        toast({ type: 'error', title: 'Error sending message' });
-      } finally {
-        setIsSending(false);
-      }
-    }, 1800);
+    try {
+      await api.sendMessage(targetConvoId, trimmedText, {
+        caseId: selectedCaseId || undefined,
+      });
+      const updatedList = await api.getConversations();
+      setConversations(updatedList);
+      setAttachedFiles([]);
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Error sending message', message: err?.message });
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleAttachClick = () => {
@@ -172,7 +182,7 @@ export const Copilot: React.FC = () => {
     { label: 'Literature Search', prompt: 'Search clinical literature for maxillofacial osteotomy relapse rates and consensus stability standards' },
   ];
 
-  const currentCase = mockCases[0];
+  const currentCase = casesList.find((c) => c.id === selectedCaseId) || casesList[0] || null;
 
   return (
     <div className="relative h-full min-h-[calc(100vh-2rem)] min-h-[calc(100dvh-2rem)] flex flex-col justify-between w-full select-none">
@@ -376,66 +386,16 @@ export const Copilot: React.FC = () => {
               />
             ))}
 
-            {/* In-Flight Real-Time Thinking Progress (Card-Free, Sleek Fluid Timeline) */}
+            {/* In-Flight Real-Time Progress */}
             {isSending && (
-              <div className="py-3 space-y-3 animate-reply-in max-w-3xl">
+              <div className="py-3 space-y-2 animate-reply-in max-w-3xl">
                 <div className="flex items-center gap-2.5">
                   <div className="w-5 h-5 rounded-full bg-btn-primary-bg text-btn-primary-text flex items-center justify-center text-xs font-bold shrink-0 animate-spin">
                     ✦
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="font-semibold text-xs text-primary">SADIE</span>
-                    <span className="text-[11px] text-muted font-mono animate-pulse">evaluating maxillofacial records...</span>
-                  </div>
-                </div>
-
-                {/* Direct inline timeline with subtle border-l (No card wrapper) */}
-                <div className="border-l-2 border-border-hairline pl-3.5 my-2 space-y-2.5 text-xs">
-                  {/* Searched Sources chips */}
-                  <div className="flex items-center gap-1.5 flex-wrap pb-1">
-                    <span className="text-muted text-[11px] flex items-center gap-1">
-                      <Globe className="w-3 h-3 text-muted" /> Searched:
-                    </span>
-                    {['Patient CBCT Archive', 'Operative Transcription', 'Cephalometric Norms v3.2', 'NSQIP Clinical Rubric'].map((s, idx) => (
-                      <span
-                        key={idx}
-                        className="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-full bg-elevated border border-border-hairline text-secondary font-mono"
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#8EC5E8]" />
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* Progressive animated step-by-step display */}
-                  <div className="space-y-2 pl-0.5">
-                    {[
-                      `Finding patient DICOM scan: ${currentCase?.patientName || 'Eleanor_Vance'}_PostOp_CBCT.dcm...`,
-                      'Calculating 3D cephalometric landmarks (SNA, SNB, ANB, Pog, Menton)...',
-                      'Calculating airway volumetric clearance and minimum cross-sectional area...',
-                      'Evaluating clinical decision criteria against NSQIP standards...',
-                      'Synthesizing clinical evaluation decision recommendation...'
-                    ].map((stepText, idx) => {
-                      const isDone = idx < reasoningStepIndex;
-                      const isActive = idx === reasoningStepIndex;
-                      if (idx > reasoningStepIndex) return null;
-
-                      return (
-                        <div
-                          key={idx}
-                          className={`flex items-start gap-2 text-xs transition-all animate-reply-in ${
-                            isActive ? 'text-primary font-medium' : 'text-secondary'
-                          }`}
-                        >
-                          {isDone ? (
-                            <span className="text-[#8EC5E8] mt-0.5 text-[11px] font-bold shrink-0">✓</span>
-                          ) : (
-                            <span className="w-2 h-2 rounded-full bg-[#8EC5E8] mt-1 shrink-0 animate-ping" />
-                          )}
-                          <span className="leading-relaxed">{stepText}</span>
-                        </div>
-                      );
-                    })}
+                    <span className="text-[11px] text-muted font-mono animate-pulse">processing inquiry...</span>
                   </div>
                 </div>
               </div>
@@ -595,6 +555,7 @@ export const Copilot: React.FC = () => {
                     <div
                       key={conv.id}
                       onClick={() => {
+                        if (renamingConvoId === conv.id) return;
                         setActiveConvoId(conv.id);
                         setIsChatActive(true);
                         setIsHistoryOpen(false);
@@ -603,22 +564,89 @@ export const Copilot: React.FC = () => {
                         conv.id === activeConvoId ? 'bg-elevated border border-border-hairline shadow-sm' : 'hover:bg-elevated/50 border border-transparent'
                       }`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-primary truncate">{conv.title}</p>
-                        <p className="text-xs text-muted mt-1">{conv.createdAt}</p>
+                      <div className="min-w-0 flex-1 pr-2">
+                        {renamingConvoId === conv.id ? (
+                          <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="text"
+                              value={renameTitleValue}
+                              onChange={(e) => setRenameTitleValue(e.target.value)}
+                              onKeyDown={async (e) => {
+                                if (e.key === 'Enter' && renameTitleValue.trim()) {
+                                  try {
+                                    await api.renameConversation(conv.id, renameTitleValue.trim());
+                                    setRenamingConvoId(null);
+                                    await loadConversations();
+                                    toast({ type: 'success', title: 'Thread Renamed' });
+                                  } catch (err: any) {
+                                    toast({ type: 'error', title: 'Rename Failed', message: err?.message });
+                                  }
+                                } else if (e.key === 'Escape') {
+                                  setRenamingConvoId(null);
+                                }
+                              }}
+                              className="w-full px-2 py-1 text-xs bg-base border border-border-hairline rounded text-primary"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                if (!renameTitleValue.trim()) return;
+                                try {
+                                  await api.renameConversation(conv.id, renameTitleValue.trim());
+                                  setRenamingConvoId(null);
+                                  await loadConversations();
+                                  toast({ type: 'success', title: 'Thread Renamed' });
+                                } catch (err: any) {
+                                  toast({ type: 'error', title: 'Rename Failed', message: err?.message });
+                                }
+                              }}
+                              className="p-1 text-status-completed hover:bg-elevated rounded"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <p className="text-sm font-medium text-primary truncate">{conv.title}</p>
+                            <p className="text-xs text-muted mt-1">{conv.createdAt}</p>
+                          </>
+                        )}
                       </div>
-                      <button
-                        type="button"
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          await api.deleteConversation(conv.id);
-                          loadConversations();
-                          toast({ type: 'info', title: 'Thread Deleted' });
-                        }}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 text-muted hover:text-status-failed transition-opacity cursor-pointer rounded"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setRenamingConvoId(conv.id);
+                            setRenameTitleValue(conv.title);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-1.5 text-muted hover:text-primary transition-opacity cursor-pointer rounded"
+                          title="Rename thread"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async (e) => {
+                            e.stopPropagation();
+                            try {
+                              await api.deleteConversation(conv.id);
+                              if (activeConvoId === conv.id) {
+                                handleStartFresh();
+                              }
+                              await loadConversations();
+                              toast({ type: 'info', title: 'Thread Deleted' });
+                            } catch (err: any) {
+                              toast({ type: 'error', title: 'Delete Failed', message: err?.message });
+                            }
+                          }}
+                          className="opacity-0 group-hover:opacity-100 p-1.5 text-muted hover:text-status-failed transition-opacity cursor-pointer rounded"
+                          title="Delete thread"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   ))}
               </div>
@@ -642,6 +670,7 @@ export const Copilot: React.FC = () => {
       <ContextSourcesPanel
         isOpen={isContextPanelOpen}
         onClose={() => setIsContextPanelOpen(false)}
+        cases={casesList}
         selectedCaseId={selectedCaseId}
         onSelectCase={(caseId) => setSelectedCaseId(caseId)}
         attachedFiles={attachedFiles}

@@ -42,6 +42,7 @@ import { useToast } from '../ui/Toast';
 import { EducationTrainingModal } from '../education/EducationTrainingModal';
 import { SecurityComplianceModal } from '../compliance/SecurityComplianceModal';
 import { IntegrationsModal } from '../integrations/IntegrationsModal';
+import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/api';
 import { ProcedureType, SurgicalStage } from '../../types';
 
@@ -49,6 +50,7 @@ export const AppLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user, signOut } = useAuth();
 
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isNewCaseOpen, setIsNewCaseOpen] = useState(false);
@@ -163,7 +165,7 @@ export const AppLayout: React.FC = () => {
       const created = await api.createCase({
         patientName: newPatientName,
         patientId: newPatientId || `MRN-${Math.floor(100000 + Math.random() * 899999)}`,
-        age: Number(newAge),
+        age: Number(newAge) || 30,
         gender: newGender,
         procedure: newProcedure,
         stage: newStage,
@@ -179,8 +181,8 @@ export const AppLayout: React.FC = () => {
       setNewPatientId('');
       setNewNotes('');
       navigate(`/cases/${created.id}`);
-    } catch (err) {
-      toast({ type: 'error', title: 'Failed to create case', message: 'Please try again.' });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Failed to create case', message: err?.message || 'Please try again.' });
     } finally {
       setIsSubmittingCase(false);
     }
@@ -481,6 +483,31 @@ export const AppLayout: React.FC = () => {
           <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-[#a3ffb2]" />
           <span className="hidden sm:inline font-medium">Academy</span>
         </button>
+
+        {/* User Profile & Sign Out Pill */}
+        {user && (
+          <div className="flex items-center gap-1.5 pl-2.5 pr-1.5 py-1 rounded-pill bg-surface/90 hover:bg-elevated backdrop-blur-md border border-border-hairline text-xs shadow-sm select-none">
+            <div className="flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="font-medium text-primary hidden md:inline truncate max-w-[130px]">{user.name}</span>
+              <span className="px-1.5 py-0.5 rounded-full bg-elevated border border-border-hairline text-[10px] font-mono text-secondary hidden lg:inline">
+                {user.role}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={async () => {
+                await signOut();
+                navigate('/login');
+              }}
+              className="p-1 rounded-full hover:bg-page text-muted hover:text-rose-400 transition-colors cursor-pointer ml-1"
+              title="Sign Out"
+              aria-label="Sign Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Backdrop when Nav Bar is open */}
