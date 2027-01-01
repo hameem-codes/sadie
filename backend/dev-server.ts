@@ -47,8 +47,63 @@ import caseImagingJobFailHandler from '../api/cases/[id]/imaging/jobs/[jobId]/fa
 import imagingWorkerClaimHandler from '../api/imaging/worker/claim.js';
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
+const DEFAULT_MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MiB
 
-export function createDevApiServer(): http.Server {
+export function resolveMaxBodyBytes(rawEnv: Record<string, string | undefined> = process.env): number {
+  const parsed = parseInt(rawEnv.API_MAX_BODY_BYTES || '', 10);
+  if (Number.isFinite(parsed) && parsed >= 1024) {
+    return parsed;
+  }
+  return DEFAULT_MAX_BODY_BYTES;
+}
+
+class PayloadTooLargeError extends Error {
+  limitBytes: number;
+  constructor(limitBytes: number) {
+    super(`Request body exceeds maximum allowed size of ${limitBytes} bytes.`);
+    this.name = 'PayloadTooLargeError';
+    this.limitBytes = limitBytes;
+  }
+}
+
+export function registerGracefulShutdown(
+  server: http.Server,
+  options: { timeoutMs?: number; onExit?: (code: number) => void } = {}
+): (signal: string) => void {
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  const onExit = options.onExit ?? ((code: number) => process.exit(code));
+  let shuttingDown = false;
+
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[ADRAB API] Received ${signal}. Shutting down gracefully...`);
+
+    const forceTimer = setTimeout(() => {
+      console.error(`[ADRAB API] Graceful shutdown timed out after ${timeoutMs}ms. Forcing exit.`);
+      onExit(1);
+    }, timeoutMs);
+    forceTimer.unref?.();
+
+    server.close((err) => {
+      clearTimeout(forceTimer);
+      if (err) {
+        console.error('[ADRAB API] Error closing HTTP server:', err.message);
+        onExit(1);
+        return;
+      }
+      onExit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+  return shutdown;
+}
+
+export function createDevApiServer(
+  rawEnv: Record<string, string | undefined> = process.env
+): http.Server {
   return http.createServer(async (req, res) => {
     const vRes = res as unknown as VercelResponse;
     if (!vRes.status) {
@@ -88,11 +143,30 @@ export function createDevApiServer(): http.Server {
       let body: any = {};
       let rawBuffer: Buffer = Buffer.alloc(0);
       if (req.method && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method.toUpperCase())) {
+        const maxBodyBytes = resolveMaxBodyBytes(rawEnv);
         rawBuffer = await new Promise<Buffer>((resolve, reject) => {
           const chunks: Buffer[] = [];
-          req.on('data', (c) => chunks.push(Buffer.from(c)));
-          req.on('end', () => resolve(Buffer.concat(chunks)));
-          req.on('error', reject);
+          let totalBytes = 0;
+          let exceeded = false;
+
+          req.on('data', (c) => {
+            if (exceeded) return;
+            const buf = Buffer.from(c);
+            totalBytes += buf.length;
+            if (totalBytes > maxBodyBytes) {
+              exceeded = true;
+              chunks.length = 0;
+              reject(new PayloadTooLargeError(maxBodyBytes));
+              return;
+            }
+            chunks.push(buf);
+          });
+          req.on('end', () => {
+            if (!exceeded) resolve(Buffer.concat(chunks));
+          });
+          req.on('error', (err) => {
+            if (!exceeded) reject(err);
+          });
         });
 
         const contentType = req.headers['content-type'] || '';
@@ -147,6 +221,20 @@ export function createDevApiServer(): http.Server {
           return await caseFilesConfirmHandler(vReq, vRes);
         }
         if (subPath === 'files/upload-direct') {
+          if (rawEnv.NODE_ENV === 'production' || rawEnv.STORAGE_PROVIDER === 'supabase') {
+            res.statusCode = 403;
+            res.setHeader('Content-Type', 'application/json');
+            res.end(
+              JSON.stringify({
+                success: false,
+                error: {
+                  code: 'LOCAL_UPLOAD_DISABLED',
+                  message: 'Direct local-disk uploads are disabled in production. Use signed Supabase Storage upload URLs.',
+                },
+              })
+            );
+            return;
+          }
           const sessionId = (query.sessionId as string) || '';
           const token = (query.token as string) || '';
           const { getDatabaseAdapter } = await import('./db/index.js');
@@ -268,6 +356,22 @@ export function createDevApiServer(): http.Server {
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ success: false, error: { code: 'NOT_FOUND', message: `Route not found: ${pathname}` } }));
     } catch (err: any) {
+      if (err instanceof PayloadTooLargeError) {
+        if (!res.headersSent) {
+          res.statusCode = 413;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(
+            JSON.stringify({
+              success: false,
+              error: {
+                code: 'PAYLOAD_TOO_LARGE',
+                message: err.message,
+              },
+            })
+          );
+        }
+        return;
+      }
       if (!res.headersSent) {
         res.statusCode = 500;
         res.setHeader('Content-Type', 'application/json');
@@ -280,10 +384,15 @@ export function createDevApiServer(): http.Server {
 // Start standalone server when executed directly
 if (process.argv[1]?.endsWith('dev-server.ts') || process.argv[1]?.endsWith('dev-server.js')) {
   const server = createDevApiServer();
+  registerGracefulShutdown(server);
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`[ADRAB Dev Server] Listening on http://localhost:${PORT}`);
-    console.log(`[ADRAB Dev Server] Persistence Driver: ${process.env.DB_DRIVER || 'sqlite'}`);
-    console.log(`[ADRAB Dev Server] Proxying from Vite at http://localhost:5173/api -> http://localhost:${PORT}/api`);
+    const mode = process.env.NODE_ENV || 'development';
+    console.log(`[ADRAB API] Listening on http://0.0.0.0:${PORT} (env=${mode})`);
+    console.log(`[ADRAB API] Persistence Driver: ${process.env.DB_DRIVER || 'sqlite'}`);
+    console.log(`[ADRAB API] Max Request Body: ${resolveMaxBodyBytes()} bytes`);
+    if (mode !== 'production') {
+      console.log(`[ADRAB API] Proxying from Vite at http://localhost:5173/api -> http://localhost:${PORT}/api`);
+    }
   });
 }
 

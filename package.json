@@ -6,11 +6,12 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "tsx backend/dev-server.ts",
+    "start:api": "tsx backend/dev-server.ts",
     "db:check": "tsx backend/scripts/check-db-connection.ts",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test:backend": "tsx --test backend/tests/*.test.ts"
+    "test:backend": "tsx --test --test-concurrency=1 backend/tests/*.test.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -27,6 +28,7 @@
     "react-window": "^2.3.4",
     "recharts": "^3.10.1",
     "tailwind-merge": "^3.7.0",
+    "tsx": "^4.23.15",
     "tus-js-client": "^4.3.1"
   },
   "devDependencies": {
@@ -39,7 +41,6 @@
     "oxlint": "^1.81.0",
     "postcss": "^8.5.29",
     "tailwindcss": "^3.4.19",
-    "tsx": "^4.23.15",
     "typescript": "~6.0.2",
     "vite": "^8.3.0"
   },
