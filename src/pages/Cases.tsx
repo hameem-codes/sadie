@@ -134,8 +134,8 @@ export const Cases: React.FC = () => {
         currentUserId: 'usr-1',
       });
       setCases(data);
-    } catch (e) {
-      toast({ type: 'error', title: 'Failed to fetch cases' });
+    } catch (e: any) {
+      toast({ type: 'error', title: 'Failed to fetch cases', message: e?.message });
     } finally {
       setIsLoading(false);
     }
@@ -193,8 +193,8 @@ export const Cases: React.FC = () => {
       const dup = await api.duplicateCase(c.id);
       toast({ type: 'success', title: 'Case Duplicated', message: `Created copy: ${dup.caseNumber}` });
       loadCases();
-    } catch {
-      toast({ type: 'error', title: 'Failed to duplicate case' });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Failed to duplicate case', message: err?.message });
     }
   };
 
@@ -203,11 +203,16 @@ export const Cases: React.FC = () => {
     setArchiveCaseTarget(c);
   };
 
-  const confirmArchive = () => {
+  const confirmArchive = async () => {
     if (!archiveCaseTarget) return;
-    toast({ type: 'info', title: 'Case Archived', message: `${archiveCaseTarget.caseNumber} moved to clinical archive.` });
-    setCases(prev => prev.filter(c => c.id !== archiveCaseTarget.id));
-    setArchiveCaseTarget(null);
+    try {
+      await api.deleteCase(archiveCaseTarget.id);
+      toast({ type: 'info', title: 'Case Archived', message: `${archiveCaseTarget.caseNumber} moved to clinical archive.` });
+      setArchiveCaseTarget(null);
+      loadCases();
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Failed to archive case', message: err?.message });
+    }
   };
 
   const handleExport = (c: CaseItem) => {
@@ -229,8 +234,8 @@ export const Cases: React.FC = () => {
       toast({ type: 'success', title: 'Case Deleted', message: `Removed ${deleteCaseTarget.caseNumber}` });
       setDeleteCaseTarget(null);
       loadCases();
-    } catch {
-      toast({ type: 'error', title: 'Failed to delete case' });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Failed to delete case', message: err?.message });
     }
   };
 
@@ -261,24 +266,34 @@ export const Cases: React.FC = () => {
     setSelectedCaseIds(new Set());
   };
 
-  const handleBatchArchive = () => {
-    setCases(prev => prev.filter(c => !selectedCaseIds.has(c.id)));
-    toast({
-      type: 'info',
-      title: 'Batch Archive Complete',
-      message: `Moved ${selectedCaseIds.size} cases to clinical archive.`
-    });
-    setSelectedCaseIds(new Set());
+  const handleBatchArchive = async () => {
+    try {
+      await Promise.all(Array.from(selectedCaseIds).map(id => api.deleteCase(id)));
+      toast({
+        type: 'info',
+        title: 'Batch Archive Complete',
+        message: `Moved ${selectedCaseIds.size} cases to clinical archive.`
+      });
+      setSelectedCaseIds(new Set());
+      loadCases();
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Batch archive failed', message: err?.message });
+    }
   };
 
-  const handleBatchDelete = () => {
-    setCases(prev => prev.filter(c => !selectedCaseIds.has(c.id)));
-    toast({
-      type: 'warning',
-      title: 'Cases Deleted',
-      message: `Permanently removed ${selectedCaseIds.size} cases from registry.`
-    });
-    setSelectedCaseIds(new Set());
+  const handleBatchDelete = async () => {
+    try {
+      await Promise.all(Array.from(selectedCaseIds).map(id => api.deleteCase(id)));
+      toast({
+        type: 'warning',
+        title: 'Cases Deleted',
+        message: `Permanently removed ${selectedCaseIds.size} cases from registry.`
+      });
+      setSelectedCaseIds(new Set());
+      loadCases();
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Batch delete failed', message: err?.message });
+    }
   };
 
   const handleCreateFromTemplate = async (template: CaseTemplate) => {
@@ -298,8 +313,8 @@ export const Cases: React.FC = () => {
         message: `Instantiated protocol: ${template.name}`
       });
       navigate(`/cases/${created.id}`);
-    } catch {
-      toast({ type: 'error', title: 'Failed to create case from template' });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Failed to create case from template', message: err?.message });
     }
   };
 

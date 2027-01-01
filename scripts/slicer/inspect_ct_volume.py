@@ -25,7 +25,21 @@ import os
 import sys
 import json
 import argparse
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+SUPPORTED_VOLUME_EXTENSIONS: Tuple[str, ...] = (".nrrd", ".nhdr", ".nii", ".nii.gz", ".dcm", ".dicom")
+
+
+def is_supported_volume_input(input_path: str) -> bool:
+    """Returns True only for imaging volume formats genuinely supported by Slicer volume loaders."""
+    if os.path.isdir(input_path):
+        return True
+    lower = input_path.strip().lower()
+    return any(lower.endswith(ext) for ext in SUPPORTED_VOLUME_EXTENSIONS)
 
 def inspect_volume_in_slicer(input_path: str, case_id: str) -> Dict[str, Any]:
     """
@@ -44,6 +58,15 @@ def inspect_volume_in_slicer(input_path: str, case_id: str) -> Dict[str, Any]:
         return {
             "execution_status": "INPUT_FILE_NOT_FOUND",
             "error_message": f"Input volume does not exist: {input_path}"
+        }
+
+    if not is_supported_volume_input(input_path):
+        return {
+            "execution_status": "UNSUPPORTED_FORMAT",
+            "error_message": (
+                f"Unsupported volume format for '{os.path.basename(input_path)}'. "
+                f"Supported formats: {list(SUPPORTED_VOLUME_EXTENSIONS)} or DICOM directory."
+            )
         }
 
     # Load volume in read-only mode into MRML scene
@@ -78,6 +101,7 @@ def inspect_volume_in_slicer(input_path: str, case_id: str) -> Dict[str, Any]:
             "dimensions_xyz": dimensions,
             "voxel_spacing_xyz_mm": spacing,
             "origin_xyz": origin,
+            "direction_matrix": direction_matrix,
             "scalar_range_hu": scalar_range,
             "slice_thickness_mm": slice_thickness,
             "is_fine_slice_compliant": is_fine_slice,
@@ -118,6 +142,12 @@ def run_inspection(input_path: str, output_json: str, case_id: str) -> Dict[str,
 
     if os.path.abspath(input_path) == os.path.abspath(output_json):
         raise ValueError("Destination output_json must not be identical to source input scan path.")
+
+    if not is_supported_volume_input(input_path):
+        raise ValueError(
+            f"Unsupported imaging volume format for '{os.path.basename(input_path)}'. "
+            f"Supported formats: {', '.join(SUPPORTED_VOLUME_EXTENSIONS)} or a DICOM directory."
+        )
 
     # If Slicer is present, run live inspection; otherwise return structured environment notice
     try:

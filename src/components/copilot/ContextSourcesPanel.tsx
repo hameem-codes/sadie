@@ -38,6 +38,7 @@ export interface EvidenceItem {
 interface ContextSourcesPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  cases?: CaseItem[];
   selectedCaseId: string;
   onSelectCase: (caseId: string) => void;
   attachedFiles: string[];
@@ -50,6 +51,7 @@ interface ContextSourcesPanelProps {
 export const ContextSourcesPanel: React.FC<ContextSourcesPanelProps> = ({
   isOpen,
   onClose,
+  cases,
   selectedCaseId,
   onSelectCase,
   attachedFiles,
@@ -61,9 +63,9 @@ export const ContextSourcesPanel: React.FC<ContextSourcesPanelProps> = ({
   const { toast } = useToast();
   const [inspectingFile, setInspectingFile] = useState<DossierFile | null>(null);
 
-  // Active case fallback
+  const availableCases = cases && cases.length > 0 ? cases : mockCases;
   const currentCase: CaseItem =
-    mockCases.find((c) => c.id === selectedCaseId) || mockCases[0];
+    availableCases.find((c) => c.id === selectedCaseId) || availableCases[0];
 
   // Sample dossier files matching the requested screenshot
   const dossierFiles: DossierFile[] = [
@@ -249,7 +251,7 @@ Cephalometric Landmarks:
                 onChange={(e) => onSelectCase(e.target.value)}
                 className="w-full bg-elevated hover:bg-elevated-hover border border-border-hairline rounded-lg px-3 py-2 text-xs text-primary appearance-none focus:outline-none focus:ring-1 focus:ring-accent transition-colors pr-8 cursor-pointer font-medium"
               >
-                {mockCases.map((c) => (
+                {availableCases.map((c) => (
                   <option key={c.id} value={c.id} className="bg-surface text-primary">
                     {c.caseNumber}: {c.patientName} ({c.procedure.split(' ')[0]})
                   </option>

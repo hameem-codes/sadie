@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   ZoomIn,
   ZoomOut,
@@ -6,35 +6,37 @@ import {
   Minimize2,
   RotateCcw,
   Layers,
-  Split,
-  Eye,
   Crosshair,
   Sliders,
   Upload,
   Ruler,
   Camera,
-  SunMedium,
-  CheckCircle2,
-  Info,
   Box,
   Compass,
-  Download
+  Loader2,
+  AlertTriangle
 } from 'lucide-react';
 import { Button } from '../ui/Button';
-import { CaseFile } from '../../types';
+import { CaseFile, ImagingJob } from '../../types';
+import { api, getApiBase } from '../../services/api';
 import { useToast } from '../ui/Toast';
+import { BinaryStlCanvas } from './BinaryStlCanvas';
 
 interface ImagingViewerProps {
+  caseId?: string;
   patientName: string;
   procedure: string;
   files?: CaseFile[];
+  imagingJobs?: ImagingJob[];
   onUploadClick?: () => void;
 }
 
 export const ImagingViewer: React.FC<ImagingViewerProps> = ({
+  caseId,
   patientName,
   procedure,
   files,
+  imagingJobs = [],
   onUploadClick
 }) => {
   const { toast } = useToast();
@@ -48,9 +50,15 @@ export const ImagingViewer: React.FC<ImagingViewerProps> = ({
   // 3D Volume Rendering Controls
   const [yawRotation, setYawRotation] = useState(15);
   const [pitchRotation, setPitchRotation] = useState(-8);
-  const [boneThreshold, setBoneThreshold] = useState(350);
-  const [isRotating, setIsRotating] = useState(false);
-  const [sliceIndex, setSliceIndex] = useState(148);
+  const [boneThreshold] = useState(200);
+  const [sliceIndex, setSliceIndex] = useState(1);
+
+  // Signed asset buffers fetched in-memory only (never persisted to Cache Storage)
+  const [stlBuffer, setStlBuffer] = useState<ArrayBuffer | null>(null);
+  const [mirroredStlBuffer, setMirroredStlBuffer] = useState<ArrayBuffer | null>(null);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | null>(null);
+  const [isLoadingSignedAssets, setIsLoadingSignedAssets] = useState(false);
+  const [signedAssetError, setSignedAssetError] = useState<string | null>(null);
 
   // Advanced Clinical Features: Window Level & Measurement Tool
   const [windowPreset, setWindowPreset] = useState<'bone' | 'soft' | 'dental'>('bone');
@@ -214,8 +222,120 @@ export const ImagingViewer: React.FC<ImagingViewerProps> = ({
     return () => window.removeEventListener('keydown', handleKey);
   }, [isFullscreen]);
 
+  const latestJob = imagingJobs[0] || null;
+  const latestSucceededJob = useMemo(
+    () => imagingJobs.find((j) => j.status === 'succeeded' && j.resultContract) || null,
+    [imagingJobs]
+  );
+
+  const primaryStlFileId = useMemo(() => {
+    if (latestSucceededJob?.outputMeshFileId) return latestSucceededJob.outputMeshFileId;
+    const stl = (files || []).find((f) => f.name.toLowerCase().endsWith('.stl'));
+    return stl?.id;
+  }, [latestSucceededJob, files]);
+
+  const mirroredStlFileId = latestSucceededJob?.mirroredMeshFileId;
+
+  const rasterImageFile = useMemo(
+    () => (files || []).find((f) => /\.(png|jpe?g)$/i.test(f.name)),
+    [files]
+  );
+
+  const preOpFiles = useMemo(
+    () => (files || []).filter((f) => /pre|baseline/i.test(f.name) || imagingJobs.some((j) => j.sourceFileId === f.id && (j.scanEpoch === 'pre_op' || j.scanEpoch === 'baseline'))),
+    [files, imagingJobs]
+  );
+  const postOpFiles = useMemo(
+    () => (files || []).filter((f) => !preOpFiles.includes(f)),
+    [files, preOpFiles]
+  );
+
+  // Fetch short-lived signed download assets cleanly when derived STL or raster imaging exists
+  useEffect(() => {
+    let active = true;
+    let revokedObjectUrl: string | null = null;
+
+    const resolveSignedTargetUrl = (rawUrl: string): string => {
+      if (rawUrl.startsWith('/api')) {
+        const base = getApiBase();
+        return base.startsWith('http') ? `${base.replace(/\/api$/, '')}${rawUrl}` : rawUrl;
+      }
+      return rawUrl;
+    };
+
+    const loadSignedAssets = async () => {
+      if (!caseId || (!primaryStlFileId && !mirroredStlFileId && !rasterImageFile?.id)) {
+        setStlBuffer(null);
+        setMirroredStlBuffer(null);
+        setPreviewImageUrl(null);
+        setSignedAssetError(null);
+        return;
+      }
+
+      setIsLoadingSignedAssets(true);
+      setSignedAssetError(null);
+
+      try {
+        if (primaryStlFileId) {
+          const signed = await api.getSignDownloadUrl(caseId, primaryStlFileId, 300);
+          const resp = await fetch(resolveSignedTargetUrl(signed.signedUrl || signed.url));
+          if (resp.ok && active) {
+            setStlBuffer(await resp.arrayBuffer());
+          }
+        } else if (active) {
+          setStlBuffer(null);
+        }
+
+        if (mirroredStlFileId) {
+          const signedMir = await api.getSignDownloadUrl(caseId, mirroredStlFileId, 300);
+          const respMir = await fetch(resolveSignedTargetUrl(signedMir.signedUrl || signedMir.url));
+          if (respMir.ok && active) {
+            setMirroredStlBuffer(await respMir.arrayBuffer());
+          }
+        } else if (active) {
+          setMirroredStlBuffer(null);
+        }
+
+        if (rasterImageFile?.id) {
+          const signedImg = await api.getSignDownloadUrl(caseId, rasterImageFile.id, 300);
+          const respImg = await fetch(resolveSignedTargetUrl(signedImg.signedUrl || signedImg.url));
+          if (respImg.ok && active) {
+            const blob = await respImg.blob();
+            revokedObjectUrl = URL.createObjectURL(blob);
+            setPreviewImageUrl(revokedObjectUrl);
+          }
+        } else if (active) {
+          setPreviewImageUrl(null);
+        }
+      } catch (err: any) {
+        if (active) {
+          setSignedAssetError(err?.message || 'Unable to load signed imaging asset');
+        }
+      } finally {
+        if (active) {
+          setIsLoadingSignedAssets(false);
+        }
+      }
+    };
+
+    void loadSignedAssets();
+
+    return () => {
+      active = false;
+      if (revokedObjectUrl) {
+        URL.revokeObjectURL(revokedObjectUrl);
+      }
+    };
+  }, [caseId, primaryStlFileId, mirroredStlFileId, rasterImageFile?.id]);
+
   // Empty state check (Issue 2)
   const isNoFiles = !files || files.length === 0;
+
+  const contract = latestSucceededJob?.resultContract;
+  const contractAudit = contract?.image_quality_audit;
+  const contractTech = contract?.technical_parameters;
+  const contractMeasurements = contract?.measurements || [];
+  const primaryMetric = contractMeasurements.find((m) => typeof m.numerical_value === 'number');
 
   return (
     <div
@@ -508,160 +628,169 @@ export const ImagingViewer: React.FC<ImagingViewerProps> = ({
           /* MULTIPLANAR RECONSTRUCTION (MPR) ORTHOGONAL GRID */
           <div className="w-full h-full grid grid-cols-2 grid-rows-2 gap-1 bg-[#111111] p-1">
             {/* Axial Window */}
-            <div className="relative bg-[#070707] rounded border border-white/10 flex items-center justify-center overflow-hidden">
+            <div className="relative bg-[#070707] rounded border border-white/10 flex flex-col items-center justify-center overflow-hidden p-2 text-center">
               <span className="absolute top-2 left-2 z-10 text-[9px] font-mono bg-black/80 px-1.5 py-0.5 rounded text-[#8EC5E8] border border-white/10">
                 AXIAL (Z-PLANE) #{sliceIndex}
               </span>
-              <svg className="w-40 h-40 text-zinc-500" viewBox="0 0 100 100">
-                <circle cx="50" cy="50" r="35" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" fill="none" />
-                <line x1="15" y1="50" x2="85" y2="50" stroke="#8EC5E8" strokeWidth="0.8" strokeDasharray="2,2" />
-                <line x1="50" y1="15" x2="50" y2="85" stroke="#8EC5E8" strokeWidth="0.8" strokeDasharray="2,2" />
-                <circle cx="50" cy="50" r="1.5" fill="#a3ffb2" />
-              </svg>
+              {previewImageUrl ? (
+                <img src={previewImageUrl} alt="Axial scan preview" className="max-h-40 object-contain" style={{ filter: getFilterStyle() }} />
+              ) : (
+                <div className="text-[11px] font-mono text-muted space-y-1">
+                  <div>{contractAudit?.dimensions_xyz ? `Dims: ${contractAudit.dimensions_xyz.join(' × ')}` : `Attached files: ${files?.length || 0}`}</div>
+                  <div className="text-[#8EC5E8]">
+                    {contractTech?.voxel_size_xyz_mm ? `Voxel: ${contractTech.voxel_size_xyz_mm.join('×')} mm` : 'Volumetric slices rendered in 3D Slicer worker'}
+                  </div>
+                </div>
+              )}
             </div>
             {/* Coronal Window */}
-            <div className="relative bg-[#070707] rounded border border-white/10 flex items-center justify-center overflow-hidden">
+            <div className="relative bg-[#070707] rounded border border-white/10 flex flex-col items-center justify-center overflow-hidden p-2 text-center">
               <span className="absolute top-2 left-2 z-10 text-[9px] font-mono bg-black/80 px-1.5 py-0.5 rounded text-[#8EC5E8] border border-white/10">
-                CORONAL (Y-PLANE) #{sliceIndex - 20}
+                CORONAL (Y-PLANE)
               </span>
-              <svg className="w-40 h-40 text-zinc-500" viewBox="0 0 100 100">
-                <path d="M 25 30 Q 50 15 75 30 L 75 75 Q 50 85 25 75 Z" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" fill="none" />
-                <line x1="15" y1="50" x2="85" y2="50" stroke="#8EC5E8" strokeWidth="0.8" strokeDasharray="2,2" />
-                <line x1="50" y1="15" x2="50" y2="85" stroke="#8EC5E8" strokeWidth="0.8" strokeDasharray="2,2" />
-              </svg>
+              <div className="text-[11px] font-mono text-muted space-y-1">
+                <div>{contractAudit?.scalar_range_hu ? `HU Range: [${contractAudit.scalar_range_hu[0]}, ${contractAudit.scalar_range_hu[1]}]` : 'Coronal Orientation'}</div>
+                <div className="text-[#a3ffb2]">
+                  {contractTech?.slice_thickness_mm ? `Slice Thickness: ${contractTech.slice_thickness_mm} mm` : 'Run 3D Slicer audit for slice geometry'}
+                </div>
+              </div>
             </div>
             {/* Sagittal Window */}
-            <div className="relative bg-[#070707] rounded border border-white/10 flex items-center justify-center overflow-hidden">
+            <div className="relative bg-[#070707] rounded border border-white/10 flex flex-col items-center justify-center overflow-hidden p-2 text-center">
               <span className="absolute top-2 left-2 z-10 text-[9px] font-mono bg-black/80 px-1.5 py-0.5 rounded text-[#8EC5E8] border border-white/10">
-                SAGITTAL (X-PLANE) #{sliceIndex + 12}
+                SAGITTAL (X-PLANE)
               </span>
-              <svg className="w-40 h-40 text-zinc-500" viewBox="0 0 100 100">
-                <path d="M 30 20 C 60 20, 70 45, 65 65 C 60 80, 40 85, 30 80 Z" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" fill="none" />
-                <line x1="15" y1="50" x2="85" y2="50" stroke="#8EC5E8" strokeWidth="0.8" strokeDasharray="2,2" />
-                <line x1="50" y1="15" x2="50" y2="85" stroke="#8EC5E8" strokeWidth="0.8" strokeDasharray="2,2" />
-              </svg>
+              <div className="text-[11px] font-mono text-muted space-y-1">
+                <div>{contractAudit ? `FOV: ${contractAudit.field_of_view_adequacy || 'N/A'}` : 'Sagittal Midplane Reference'}</div>
+                <div>{contractAudit ? `3D Mirroring Usable: ${contractAudit.usable_for_3d_mirroring ? 'YES' : 'NO'}` : `Pre-Op: ${preOpFiles.length} • Post-Op: ${postOpFiles.length}`}</div>
+              </div>
             </div>
             {/* 3D Reconstruction Window */}
             <div className="relative bg-[#070707] rounded border border-white/10 flex items-center justify-center overflow-hidden">
               <span className="absolute top-2 left-2 z-10 text-[9px] font-mono bg-black/80 px-1.5 py-0.5 rounded text-[#a3ffb2] border border-white/10">
                 3D VOLUMETRIC MESH
               </span>
-              <div
-                style={{ transform: `rotateY(${yawRotation}deg) rotateX(${pitchRotation}deg)` }}
-                className="transition-transform duration-75 flex items-center justify-center"
-              >
-                <svg className="w-36 h-36 text-zinc-400 drop-shadow-xl" viewBox="0 0 100 100">
-                  <path d="M 50 15 C 30 15, 20 35, 20 60 C 20 80, 35 90, 50 90 C 65 90, 80 80, 80 60 C 80 35, 70 15, 50 15 Z" fill="rgba(60,60,65,0.7)" stroke="#a3ffb2" strokeWidth="1.2" />
-                  <rect x="36" y="52" width="28" height="3" rx="1.5" fill="#8ec5e8" />
-                </svg>
-              </div>
+              {stlBuffer ? (
+                <BinaryStlCanvas
+                  buffer={stlBuffer}
+                  yawDeg={yawRotation}
+                  pitchDeg={pitchRotation}
+                  zoomLevel={zoomLevel}
+                  label="Derived Surface"
+                />
+              ) : (
+                <div className="text-[11px] font-mono text-muted px-4 text-center">
+                  {isLoadingSignedAssets ? 'Loading signed STL surface...' : 'No derived .stl mesh extracted yet'}
+                </div>
+              )}
             </div>
           </div>
         ) : viewMode === 'side-by-side' ? (
           <div className="w-full h-full grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10">
-            {/* Pre-Op Panel */}
+            {/* Left Panel: Pre-Op / Extracted Surface Mesh */}
             <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-[#070707] p-4">
               <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-black/70 border border-white/20 text-[#fca582]">
-                  PRE-OPERATIVE BASELINE
+                  {stlBuffer ? 'EXTRACTED 3D BONE SURFACE (STL)' : preOpFiles.length > 0 ? 'PRE-OPERATIVE BASELINE SCAN' : 'ATTACHED IMAGING SOURCE'}
                 </span>
               </div>
-              <div
-                className="transition-transform duration-100 ease-out flex items-center justify-center relative"
-                style={{
-                  transform: `scale(${zoomLevel / 100}) rotateY(${activeModality === '3d' ? yawRotation * 0.7 : 0}deg) rotateX(${activeModality === '3d' ? pitchRotation * 0.7 : 0}deg)`,
-                  filter: getFilterStyle()
-                }}
-              >
-                {/* SVG CT/Radiographic Graphic Representation with Lazy Loading simulation */}
-                <svg className="w-64 h-64 text-zinc-600 drop-shadow-2xl" viewBox="0 0 200 200" fill="none">
-                  <path
-                    d="M100 25 C60 25, 35 55, 35 105 C35 145, 55 175, 100 175 C145 175, 165 145, 165 105 C165 55, 140 25, 100 25 Z"
-                    stroke="rgba(255,255,255,0.4)"
-                    strokeWidth="2"
-                    fill="rgba(30,30,30,0.6)"
+              <div className="flex items-center justify-center relative w-full h-full" style={{ filter: getFilterStyle() }}>
+                {isLoadingSignedAssets ? (
+                  <div className="flex items-center gap-2 text-xs text-muted font-mono">
+                    <Loader2 className="w-4 h-4 animate-spin text-[#8EC5E8]" />
+                    Loading signed imaging asset...
+                  </div>
+                ) : stlBuffer ? (
+                  <BinaryStlCanvas
+                    buffer={stlBuffer}
+                    yawDeg={yawRotation}
+                    pitchDeg={pitchRotation}
+                    zoomLevel={zoomLevel}
+                    label="Primary Surface Mesh"
                   />
-                  {/* Pre-op maxilla retracted & open bite */}
-                  <path d="M70 95 Q100 85 130 95" stroke="rgba(255,255,255,0.6)" strokeWidth="2.5" />
-                  <path d="M75 125 Q100 135 125 125" stroke="rgba(255,255,255,0.5)" strokeWidth="2.5" />
-                  {/* Orbit & piriform */}
-                  <circle cx="75" cy="75" r="14" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-                  <circle cx="125" cy="75" r="14" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-                  <path d="M95 85 L105 85 L100 102 Z" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
-                  {/* Pre-op asymmetry landmark deviation */}
-                  {showLandmarks && (
-                    <g>
-                      <circle cx="106" cy="100" r="3" fill="#c8623c" />
-                      <text x="112" y="103" fill="#fca582" fontSize="8" fontFamily="monospace">ANS (dev: 2.1mm)</text>
-                      <circle cx="94" cy="165" r="3" fill="#c8623c" />
-                      <text x="50" y="168" fill="#fca582" fontSize="8" fontFamily="monospace">Me (dev: 3.4mm)</text>
-                    </g>
-                  )}
-                </svg>
+                ) : previewImageUrl ? (
+                  <img
+                    src={previewImageUrl}
+                    alt="Case imaging preview"
+                    className="max-h-64 max-w-full object-contain rounded border border-white/10"
+                    style={{ transform: `scale(${zoomLevel / 100})` }}
+                  />
+                ) : (
+                  <div className="max-w-xs text-center space-y-2 p-4 rounded-xl bg-black/40 border border-white/10">
+                    <div className="text-xs font-mono text-primary truncate">
+                      {(preOpFiles[0] || postOpFiles[0] || files?.[0])?.name}
+                    </div>
+                    <div className="text-[11px] font-mono text-muted">
+                      Attached files: {files?.length || 0} (Pre-Op: {preOpFiles.length}, Post-Op / Other: {postOpFiles.length})
+                    </div>
+                    <p className="text-[11px] text-secondary leading-relaxed">
+                      Queue 3D Slicer processing to extract an interactive binary .stl bone surface and verified geometric telemetry.
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
 
-            {/* Post-Op Panel */}
+            {/* Right Panel: Contralateral Mirror Mesh & Real Returned Evidence */}
             <div className="relative w-full h-full flex flex-col items-center justify-center overflow-hidden bg-[#070707] p-4">
               <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5">
                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-black/70 border border-[#4e9a4b]/50 text-[#a3ffb2]">
-                  POST-OPERATIVE (EVALUATED)
+                  {mirroredStlBuffer ? 'CONTRALATERAL MIRRORED MESH (STL)' : 'RETURNED IMAGING EVIDENCE'}
                 </span>
                 <span className="text-[10px] text-muted font-mono bg-elevated px-1.5 py-0.5 rounded">
                   {activeModality.toUpperCase()}
                 </span>
               </div>
-              <div
-                className="transition-transform duration-100 ease-out flex items-center justify-center relative"
-                style={{
-                  transform: `scale(${zoomLevel / 100}) rotateY(${activeModality === '3d' ? yawRotation : 0}deg) rotateX(${activeModality === '3d' ? pitchRotation : 0}deg)`,
-                  filter: getFilterStyle()
-                }}
-              >
-                {/* SVG CT/Radiographic Post-op aligned representation */}
-                <svg className="w-64 h-64 text-zinc-500 drop-shadow-2xl" viewBox="0 0 200 200" fill="none">
-                  <path
-                    d="M100 25 C60 25, 35 55, 35 105 C35 145, 55 175, 100 175 C145 175, 165 145, 165 105 C165 55, 140 25, 100 25 Z"
-                    stroke="rgba(255,255,255,0.7)"
-                    strokeWidth="2.5"
-                    fill="rgba(40,40,40,0.7)"
+              <div className="w-full h-full flex flex-col items-center justify-center pt-6">
+                {mirroredStlBuffer ? (
+                  <BinaryStlCanvas
+                    buffer={mirroredStlBuffer}
+                    yawDeg={yawRotation}
+                    pitchDeg={pitchRotation}
+                    zoomLevel={zoomLevel}
+                    strokeColor="rgba(163, 255, 178, 0.35)"
+                    fillBase={[163, 255, 178]}
+                    label="Mirrored Reference Mesh"
                   />
-                  {/* Post-op maxilla advanced & occlusion locked */}
-                  <path d="M72 98 Q100 92 128 98" stroke="#84e190" strokeWidth="2.5" />
-                  <path d="M74 116 Q100 120 126 116" stroke="#84e190" strokeWidth="2.5" />
-                  {/* Titanium Fixation Plates representation */}
-                  <rect x="65" y="92" width="12" height="4" rx="2" fill="#8ec5e8" stroke="#ffffff" strokeWidth="0.5" />
-                  <rect x="123" y="92" width="12" height="4" rx="2" fill="#8ec5e8" stroke="#ffffff" strokeWidth="0.5" />
-                  <circle cx="75" cy="75" r="14" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-                  <circle cx="125" cy="75" r="14" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-                  <path d="M96 85 L104 85 L100 102 Z" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-
-                  {/* Caliper measurement tool overlay */}
-                  {activeTool === 'ruler' && (
-                    <g>
-                      <line x1="72" y1="98" x2="128" y2="98" stroke="#a3ffb2" strokeWidth="1.5" strokeDasharray="3,2" />
-                      <circle cx="72" cy="98" r="3" fill="#a3ffb2" />
-                      <circle cx="128" cy="98" r="3" fill="#a3ffb2" />
-                      <rect x="85" y="86" width="30" height="10" rx="2" fill="#122415" stroke="#2f6b3a" strokeWidth="0.5" />
-                      <text x="88" y="93.5" fill="#a3ffb2" fontSize="6.5" fontFamily="monospace">24.6mm</text>
-                    </g>
-                  )}
-
-                  {/* Post-op normalized landmarks */}
-                  {showLandmarks && (
-                    <g>
-                      <line x1="100" y1="30" x2="100" y2="175" stroke="#4e9a4b" strokeDasharray="3,3" strokeWidth="1" />
-                      <circle cx="100" cy="102" r="3" fill="#4e9a4b" />
-                      <text x="108" y="105" fill="#84e190" fontSize="8" fontFamily="monospace">ANS (0.2mm)</text>
-                      <circle cx="100.3" cy="166" r="3" fill="#4e9a4b" />
-                      <text x="108" y="169" fill="#84e190" fontSize="8" fontFamily="monospace">Me (0.3mm)</text>
-                      <circle cx="100" cy="45" r="2.5" fill="#8EC5E8" />
-                      <text x="106" y="47" fill="#8EC5E8" fontSize="7" fontFamily="monospace">N (Nasion)</text>
-                      <circle cx="100" cy="120" r="2.5" fill="#84e190" />
-                      <text x="106" y="122" fill="#84e190" fontSize="7" fontFamily="monospace">Pog (0.1mm)</text>
-                    </g>
-                  )}
-                </svg>
+                ) : contractMeasurements.length > 0 ? (
+                  <div className="w-full max-w-sm space-y-2 p-3 rounded-xl bg-black/50 border border-white/10 text-xs font-mono">
+                    <div className="text-[10px] uppercase text-[#a3ffb2]">
+                      {contract?.human_review_status || 'AUTOMATED_EXTRACTION_UNCONFIRMED'}
+                    </div>
+                    {contractMeasurements.slice(0, 3).map((m) => (
+                      <div key={m.measurement_id} className="flex items-center justify-between border-t border-white/10 pt-1.5">
+                        <span className="text-muted truncate pr-2">{m.construct}</span>
+                        <span className="text-white font-semibold shrink-0">
+                          {m.numerical_value !== null ? `${m.numerical_value} ${m.unit}` : m.quality_flag}
+                        </span>
+                      </div>
+                    ))}
+                    {showLandmarks && contractAudit && (
+                      <div className="text-[10px] text-muted border-t border-white/10 pt-1.5">
+                        3D Mirroring Usable: {String(contractAudit.usable_for_3d_mirroring)} • Motion: {String(contractAudit.patient_motion_artifact_present)}
+                      </div>
+                    )}
+                  </div>
+                ) : latestJob ? (
+                  <div className="max-w-xs text-center space-y-2 p-4 rounded-xl bg-black/40 border border-white/10">
+                    <div className="text-xs font-mono text-[#8EC5E8] uppercase">
+                      Job Status: {latestJob.status} (Attempt {latestJob.attemptCount}/{latestJob.maxAttempts})
+                    </div>
+                    {latestJob.errorMessage && (
+                      <div className="text-[11px] text-status-failed flex items-center justify-center gap-1.5">
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{latestJob.errorMessage}</span>
+                      </div>
+                    )}
+                    <div className="text-[11px] text-muted">
+                      Worker Pipeline: {latestJob.jobType} ({latestJob.scanEpoch})
+                    </div>
+                  </div>
+                ) : (
+                  <div className="max-w-xs text-center text-xs text-muted p-4 rounded-xl bg-black/40 border border-white/10">
+                    No 3D Slicer evidence jobs executed yet for this case. Click <strong>Run Analysis</strong> or process a volumetric file in the <strong>Imaging Files</strong> tab.
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -670,22 +799,25 @@ export const ImagingViewer: React.FC<ImagingViewerProps> = ({
           <div className="relative w-full h-full flex items-center justify-center bg-[#070707] overflow-hidden">
             <div
               className="transition-transform duration-100 ease-out flex items-center justify-center relative w-full h-full"
-              style={{ transform: `scale(${zoomLevel / 100})`, filter: getFilterStyle() }}
+              style={{ filter: getFilterStyle() }}
             >
-              {/* Graphic container with clip path for split view */}
-              <div className="relative w-80 h-80 flex items-center justify-center">
-                <svg className="w-full h-full text-zinc-500 absolute inset-0" viewBox="0 0 200 200" fill="none">
-                  <path
-                    d="M100 25 C60 25, 35 55, 35 105 C35 145, 55 175, 100 175 C145 175, 165 145, 165 105 C165 55, 140 25, 100 25 Z"
-                    stroke="rgba(255,255,255,0.6)"
-                    strokeWidth="2.5"
-                    fill="rgba(35,35,35,0.6)"
+              <div className="relative w-full max-w-md h-72 flex items-center justify-center">
+                {stlBuffer ? (
+                  <BinaryStlCanvas
+                    buffer={stlBuffer}
+                    yawDeg={yawRotation}
+                    pitchDeg={pitchRotation}
+                    zoomLevel={zoomLevel}
+                    label={mirroredStlBuffer ? `Split Overlay (${splitSliderPos}% ref)` : 'Derived Surface'}
                   />
-                  <path d="M72 98 Q100 92 128 98" stroke="#84e190" strokeWidth="2.5" />
-                  <path d="M74 116 Q100 120 126 116" stroke="#84e190" strokeWidth="2.5" />
-                </svg>
+                ) : previewImageUrl ? (
+                  <img src={previewImageUrl} alt="Split overlay imaging" className="max-h-64 object-contain" />
+                ) : (
+                  <div className="text-xs font-mono text-muted text-center px-4">
+                    Process a volumetric scan to inspect extracted 3D surfaces in Split Overlay mode.
+                  </div>
+                )}
 
-                {/* Vertical split line */}
                 <div
                   className="absolute top-0 bottom-0 w-0.5 bg-white shadow-glow-subtle flex items-center justify-center pointer-events-none"
                   style={{ left: `${splitSliderPos}%` }}
@@ -697,7 +829,6 @@ export const ImagingViewer: React.FC<ImagingViewerProps> = ({
               </div>
             </div>
 
-            {/* Slider control input */}
             <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 w-64 bg-surface/90 border border-white/15 px-3 py-1.5 rounded-pill flex items-center gap-2">
               <span className="text-[10px] text-muted font-mono">PRE</span>
               <input
@@ -713,18 +844,48 @@ export const ImagingViewer: React.FC<ImagingViewerProps> = ({
           </div>
         )}
 
-        {/* Floating Calibration Tag & Readout */}
+        {/* Authentic Readout Bar */}
         {!isNoFiles && (
-          <div className="absolute bottom-3 left-3 bg-surface/80 border border-white/10 px-2.5 py-1 rounded-md text-[10px] font-mono text-muted flex items-center gap-2 pointer-events-none">
-            <span>FOV: 180×160mm</span>
-            <span>•</span>
-            <span>Voxel: 0.38mm³</span>
-            <span>•</span>
-            <span className="text-[#a3ffb2]">CAD/CAM Splint Registered</span>
+          <div className="absolute bottom-3 left-3 bg-surface/85 border border-white/10 px-2.5 py-1 rounded-md text-[10px] font-mono text-muted flex flex-wrap items-center gap-2 pointer-events-none max-w-[92%]">
+            <span>
+              {contractTech?.voxel_size_xyz_mm
+                ? `Voxel: ${contractTech.voxel_size_xyz_mm.join('×')} mm`
+                : `Scans: ${files?.length || 0} attached`}
+            </span>
+            {contractTech?.slice_thickness_mm !== undefined && (
+              <>
+                <span>•</span>
+                <span>Slice: {contractTech.slice_thickness_mm} mm</span>
+              </>
+            )}
+            {primaryMetric && (
+              <>
+                <span>•</span>
+                <span className="text-[#a3ffb2]">
+                  {primaryMetric.construct}: {primaryMetric.numerical_value} {primaryMetric.unit}
+                </span>
+              </>
+            )}
+            {signedAssetError && (
+              <>
+                <span>•</span>
+                <span className="text-status-failed">{signedAssetError}</span>
+              </>
+            )}
+            {!contract && latestJob && (
+              <>
+                <span>•</span>
+                <span className="text-[#8EC5E8]">Job: {latestJob.status.toUpperCase()}</span>
+              </>
+            )}
             {activeTool === 'ruler' && (
               <>
                 <span>•</span>
-                <span className="text-[#a3ffb2] font-semibold">Caliper Calibrated: 24.6mm</span>
+                <span className="text-[#8EC5E8]">
+                  {primaryMetric
+                    ? `Measured: ${primaryMetric.numerical_value} ${primaryMetric.unit}`
+                    : 'Interactive caliper requires calibrated slice geometry'}
+                </span>
               </>
             )}
           </div>

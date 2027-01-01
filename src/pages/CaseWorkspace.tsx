@@ -31,7 +31,9 @@ import {
   Database,
   Calendar,
   AlertTriangle,
-  Pin
+  Pin,
+  Cpu,
+  RotateCcw
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -52,7 +54,18 @@ import { CaseAuditLogModal } from '../components/workspace/CaseAuditLogModal';
 import { MobileFeaturesModal } from '../components/mobile/MobileFeaturesModal';
 import { SecurityComplianceModal } from '../components/compliance/SecurityComplianceModal';
 import { IntegrationsModal } from '../components/integrations/IntegrationsModal';
-import { CaseItem, MeasurementItem, FindingEvidence, CaseFile, CopilotMessage } from '../types';
+import { ClinicalRecordsPanel } from '../components/workspace/ClinicalRecordsPanel';
+import {
+  CaseItem,
+  MeasurementItem,
+  CaseFile,
+  CopilotMessage,
+  ClinicalExaminationRecord,
+  PatientQuestionnaireRecord,
+  RadiologicalObservationRecord,
+  ImagingJob,
+  ImagingScanEpoch
+} from '../types';
 import { api } from '../services/api';
 import { useToast } from '../components/ui/Toast';
 
@@ -99,6 +112,18 @@ export const CaseWorkspace: React.FC = () => {
   const [renameFileId, setRenameFileId] = useState<string | null>(null);
   const [newFileName, setNewFileName] = useState('');
 
+  // Clinical Records Tab states (Phase 3)
+  const [examinations, setExaminations] = useState<ClinicalExaminationRecord[]>([]);
+  const [questionnaires, setQuestionnaires] = useState<PatientQuestionnaireRecord[]>([]);
+  const [radiologyObservations, setRadiologyObservations] = useState<RadiologicalObservationRecord[]>([]);
+  const [isLoadingRecords, setIsLoadingRecords] = useState(false);
+  const [recordsError, setRecordsError] = useState<string | null>(null);
+
+  // Asynchronous 3D Imaging Jobs state
+  const [imagingJobs, setImagingJobs] = useState<ImagingJob[]>([]);
+  const [processingFileId, setProcessingFileId] = useState<string | null>(null);
+  const [fileScanEpoch, setFileScanEpoch] = useState<ImagingScanEpoch>('post_op');
+
   // Case-Scoped Copilot state
   const [copilotMessages, setCopilotMessages] = useState<CopilotMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
@@ -129,6 +154,31 @@ export const CaseWorkspace: React.FC = () => {
     }
   }, [caseId]);
 
+  const hasActiveImagingJobs = imagingJobs.some((j) => j.status === 'queued' || j.status === 'running');
+
+  useEffect(() => {
+    if (!caseId || !hasActiveImagingJobs) return;
+
+    const timer = window.setInterval(() => {
+      api.getImagingJobs(caseId)
+        .then((latestJobs) => {
+          const prevActiveCount = imagingJobs.filter((j) => j.status === 'queued' || j.status === 'running').length;
+          const nextActiveCount = latestJobs.filter((j) => j.status === 'queued' || j.status === 'running').length;
+          setImagingJobs(latestJobs);
+
+          if (prevActiveCount > nextActiveCount) {
+            void Promise.all([
+              api.getCaseFiles(caseId).then(setFiles).catch(() => {}),
+              api.getRadiologyObservations(caseId).then(setRadiologyObservations).catch(() => {}),
+            ]);
+          }
+        })
+        .catch(() => {});
+    }, 3000);
+
+    return () => window.clearInterval(timer);
+  }, [caseId, hasActiveImagingJobs, imagingJobs]);
+
   const loadCase = async (id: string) => {
     setIsLoading(true);
     try {
@@ -136,6 +186,28 @@ export const CaseWorkspace: React.FC = () => {
       if (found) {
         setCaseData(found);
         setFiles(found.files || []);
+        // Load Phase 3 clinical records & imaging processing jobs
+        setIsLoadingRecords(true);
+        setRecordsError(null);
+        Promise.all([
+          api.getExaminations(id),
+          api.getQuestionnaires(id),
+          api.getRadiologyObservations(id),
+          api.getImagingJobs(id).catch(() => [] as ImagingJob[]),
+        ])
+          .then(([exams, proms, rads, jobs]) => {
+            setExaminations(exams);
+            setQuestionnaires(proms);
+            setRadiologyObservations(rads);
+            setImagingJobs(jobs);
+          })
+          .catch((recErr: any) => {
+            setRecordsError(recErr?.message || 'Failed to load clinical records.');
+          })
+          .finally(() => {
+            setIsLoadingRecords(false);
+          });
+
         // Seed case-scoped copilot messages
         setCopilotMessages([
           {
@@ -153,8 +225,8 @@ export const CaseWorkspace: React.FC = () => {
       } else {
         toast({ type: 'error', title: 'Case not found' });
       }
-    } catch {
-      toast({ type: 'error', title: 'Error loading case details' });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Error loading case details', message: err?.message });
     } finally {
       setIsLoading(false);
     }
@@ -163,6 +235,58 @@ export const CaseWorkspace: React.FC = () => {
   const handleRunAnalysis = () => {
     if (!caseData) return;
     setIsRunAnalysisModalOpen(true);
+  };
+
+  const handleQueueScanProcessing = async (file: CaseFile, epochOverride?: ImagingScanEpoch) => {
+    if (!caseData) return;
+    setProcessingFileId(file.id);
+    try {
+      const created = await api.createImagingJob(caseData.id, {
+        sourceFileId: file.id,
+        scanEpoch: epochOverride || fileScanEpoch,
+        jobType: 'surface_mirror_distance',
+      });
+      setImagingJobs((prev) => [created, ...prev.filter((j) => j.id !== created.id)]);
+      toast({
+        type: 'success',
+        title: 'Imaging Processing Queued',
+        message: `Queued 3D Slicer evidence extraction for ${file.name}.`,
+      });
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Unable to Queue Scan Processing',
+        message: err?.message || 'Could not queue 3D Slicer job.',
+      });
+    } finally {
+      setProcessingFileId(null);
+    }
+  };
+
+  const handleRetryImagingJob = async (job: ImagingJob) => {
+    if (!caseData) return;
+    try {
+      const retried = await api.retryImagingJob(caseData.id, job.id);
+      setImagingJobs((prev) => prev.map((j) => (j.id === retried.id ? retried : j)));
+      toast({
+        type: 'info',
+        title: 'Imaging Job Re-queued',
+        message: `Job ${job.id} re-queued (attempt ${job.attemptCount}/${job.maxAttempts}).`,
+      });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Retry failed', message: err?.message });
+    }
+  };
+
+  const handleCancelImagingJob = async (job: ImagingJob) => {
+    if (!caseData) return;
+    try {
+      const cancelled = await api.cancelImagingJob(caseData.id, job.id);
+      setImagingJobs((prev) => prev.map((j) => (j.id === cancelled.id ? cancelled : j)));
+      toast({ type: 'info', title: 'Imaging Job Cancelled', message: `Cancelled job ${job.id}.` });
+    } catch (err: any) {
+      toast({ type: 'error', title: 'Cancel failed', message: err?.message });
+    }
   };
 
   const handleSendMessage = async (textToSend?: string) => {
@@ -212,50 +336,81 @@ export const CaseWorkspace: React.FC = () => {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const uploadedFiles = e.target.files;
-    if (!uploadedFiles || uploadedFiles.length === 0) return;
+    if (!uploadedFiles || uploadedFiles.length === 0 || !caseData) return;
     const file = uploadedFiles[0];
-    
-    setIsUploading(true);
-    setUploadProgress(20);
-    
-    const interval = setInterval(() => {
-      setUploadProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(interval);
-          return 90;
-        }
-        return prev + 25;
-      });
-    }, 120);
+    e.target.value = '';
 
-    setTimeout(() => {
-      clearInterval(interval);
-      setUploadProgress(100);
-      setTimeout(() => {
-        setIsUploading(false);
-        setUploadProgress(0);
-        const newCaseFile: CaseFile = {
-          id: `f-${Date.now()}`,
-          name: file.name,
-          type: file.name.endsWith('.dcm') ? 'CBCT' : file.name.endsWith('.stl') ? 'CT 3D' : 'Cephalometric X-ray',
-          size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-          uploadDate: new Date().toISOString().split('T')[0],
-          url: '/imaging/ct-3d.png',
-          viewType: '3d'
-        };
-        setFiles(prev => [newCaseFile, ...prev]);
-        toast({ type: 'success', title: 'File Uploaded', message: `Attached ${file.name} to case.` });
-      }, 250);
-    }, 700);
+    setIsUploading(true);
+    setUploadProgress(0);
+
+    try {
+      const uploaded = await api.uploadFile(caseData.id, file, {
+        onProgress: (p) => setUploadProgress(p),
+      });
+
+      try {
+        const refreshedFiles = await api.getCaseFiles(caseData.id);
+        setFiles(refreshedFiles);
+      } catch {
+        setFiles((prev) => [uploaded, ...prev]);
+      }
+
+      toast({
+        type: 'success',
+        title: 'File Uploaded',
+        message: `Attached ${file.name} to case.`
+      });
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Upload Failed',
+        message: err?.message || 'Could not upload file to storage.'
+      });
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
   };
 
-  const confirmDeleteFile = () => {
-    if (!deleteFileTarget) return;
-    setFiles(prev => prev.filter(f => f.id !== deleteFileTarget.id));
-    toast({ type: 'info', title: 'File Removed', message: `Deleted ${deleteFileTarget.name}` });
-    setDeleteFileTarget(null);
+  const confirmDeleteFile = async () => {
+    if (!deleteFileTarget || !caseData) return;
+    try {
+      await api.deleteCaseFile(caseData.id, deleteFileTarget.id);
+      setFiles((prev) => prev.filter((f) => f.id !== deleteFileTarget.id));
+      toast({ type: 'info', title: 'File Removed', message: `Deleted ${deleteFileTarget.name}` });
+      setDeleteFileTarget(null);
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Failed to delete file',
+        message: err?.message || 'Could not delete file from storage.'
+      });
+    }
+  };
+
+  const handleDownloadFile = async (f: CaseFile) => {
+    if (!caseData) return;
+    try {
+      toast({ type: 'info', title: 'Preparing Download', message: `Securing download for ${f.name}...` });
+      const signRes = await api.getSignDownloadUrl(caseData.id, f.id, 900);
+      const downloadUrl = signRes.signedUrl || signRes.url || api.downloadCaseFileUrl(caseData.id, f.id, signRes.token);
+
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = f.name;
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (err: any) {
+      toast({
+        type: 'error',
+        title: 'Download Failed',
+        message: err?.message || 'Could not retrieve file download link.'
+      });
+    }
   };
 
   const handleSaveRename = (id: string) => {
@@ -626,11 +781,16 @@ export const CaseWorkspace: React.FC = () => {
         </div>
       </div>
 
-      {/* 4 Tabs: Overview, Measurements, Evidence, Files */}
+      {/* Tabs: Overview, Clinical Records, Measurements, Evidence, Files */}
       <div className="w-full overflow-x-auto custom-scrollbar pb-1 shrink-0">
         <Tabs
           tabs={[
             { id: 'overview', label: 'Overview', icon: <Layers className="w-4 h-4" /> },
+            {
+              id: 'clinical',
+              label: 'Clinical Records',
+              count: examinations.length + questionnaires.length + radiologyObservations.length,
+            },
             { id: 'measurements', label: 'Measurements', count: caseData.measurements.length },
             { id: 'evidence', label: 'Evidence & Rubrics', count: caseData.evidence.length },
             { id: 'files', label: 'Imaging Files', count: files.length },
@@ -711,35 +871,121 @@ export const CaseWorkspace: React.FC = () => {
               <span className="text-xs text-muted">Interactive 3D volume, cross-sections, pan, zoom & caliper</span>
             </div>
             <ImagingViewer
+              caseId={caseData.id}
               patientName={caseData.patientName}
               procedure={caseData.procedure}
               files={files}
+              imagingJobs={imagingJobs}
               onUploadClick={() => setActiveTab('files')}
             />
           </div>
 
-          {/* AI Clinical Anomaly Alert & Treatment Recommendation Banners */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-status-failed/10 border border-status-failed/30 flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-status-failed shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-semibold text-primary text-xs block">AI Anomaly Alert: Scatter Cleansed</span>
-                <p className="text-[11px] text-secondary leading-relaxed">
-                  Titanium bracket scatter suppressed on right condyle. 3D landmark localization maintained ±0.18mm isotropic fidelity.
-                </p>
-              </div>
-            </div>
+          {/* Real 3D Slicer Worker Quality Audit & Governance Status Banners */}
+          {(() => {
+            const latestJob = imagingJobs[0];
+            const succeededJob = imagingJobs.find((j) => j.status === 'succeeded' && j.resultContract);
+            const audit = succeededJob?.resultContract?.image_quality_audit;
+            const lims = succeededJob?.resultContract?.limitations_and_uncertainty;
 
-            <div className="p-4 rounded-xl bg-status-completed/10 border border-status-completed/30 flex items-start gap-3">
-              <Sparkles className="w-5 h-5 text-status-completed shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-semibold text-primary text-xs block">Predictive Rubric Recommendation</span>
-                <p className="text-[11px] text-secondary leading-relaxed">
-                  Maxillary advancement of 4.5mm successfully addresses retrognathic airway obstruction (+32% volume). Recommended protocol: Guiding elastics for 14 days.
-                </p>
+            return (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-surface border border-border-hairline flex items-start gap-3">
+                  <AlertTriangle className="w-5 h-5 text-[#8EC5E8] shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-semibold text-primary text-xs block">
+                      {succeededJob
+                        ? `3D Slicer Quality Audit (${succeededJob.humanReviewStatus})`
+                        : latestJob
+                          ? `3D Slicer Job Status: ${latestJob.status.toUpperCase()}`
+                          : '3D Slicer Quality Audit: Pending Extraction'}
+                    </span>
+                    <p className="text-[11px] text-secondary leading-relaxed">
+                      {audit
+                        ? `3D Mirroring Usable: ${audit.usable_for_3d_mirroring ? 'Yes' : 'No'} • Motion Artifact: ${audit.patient_motion_artifact_present ? 'Present' : 'None'} • Metal Artifact: ${audit.metal_hardware_artifact_severity || 'N/A'}. ${lims?.[0] || ''}`
+                        : latestJob?.status === 'failed'
+                          ? `Worker reported failure: ${latestJob.errorMessage || latestJob.errorCode || 'Execution error'}`
+                          : 'Upload volumetric DICOM/NRRD/NIfTI imaging and trigger 3D Slicer processing to extract unconfirmed geometric evidence.'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-surface border border-border-hairline flex items-start gap-3">
+                  <ShieldCheck className="w-5 h-5 text-status-completed shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <span className="font-semibold text-primary text-xs block">
+                      Clinical Outcome Scoring: Governance-Locked
+                    </span>
+                    <p className="text-[11px] text-secondary leading-relaxed">
+                      SADIE extracts objective anatomical measurements and quality telemetry only. Final clinical evaluation and treatment interpretation remain exclusively with the surgical team.
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })()}
+
+          {/* Asynchronous 3D Imaging Processing Queue */}
+          {imagingJobs.length > 0 && (
+            <Card className="p-4 bg-surface border border-border-hairline shadow-card space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="font-serif text-base font-medium text-primary flex items-center gap-2">
+                  <Cpu className="w-4 h-4 text-[#8EC5E8]" />
+                  3D Slicer Processing Jobs ({imagingJobs.length})
+                </h4>
+                <span className="text-[11px] font-mono text-muted">
+                  Automated outputs are unconfirmed until reviewed in Clinical Records
+                </span>
+              </div>
+              <div className="space-y-2">
+                {imagingJobs.map((job) => (
+                  <div
+                    key={job.id}
+                    className="p-3 rounded-lg bg-base border border-border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-primary font-medium">{job.id}</span>
+                        <span className="px-2 py-0.5 rounded bg-elevated border border-border-hairline font-mono text-[10px] uppercase">
+                          {job.status}
+                        </span>
+                        <span className="text-muted font-mono text-[11px]">
+                          {job.jobType} • {job.scanEpoch} • Attempt {job.attemptCount}/{job.maxAttempts}
+                        </span>
+                      </div>
+                      {job.errorMessage && (
+                        <p className="text-[11px] text-status-failed mt-1">{job.errorMessage}</p>
+                      )}
+                      {job.resultContract?.measurements && job.resultContract.measurements.length > 0 && (
+                        <p className="text-[11px] text-status-completed font-mono mt-1">
+                          {job.resultContract.measurements
+                            .map((m) => `${m.construct}: ${m.numerical_value !== null ? `${m.numerical_value} ${m.unit}` : m.quality_flag}`)
+                            .join(' | ')}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {(job.status === 'queued' || job.status === 'running') && (
+                        <Button variant="outline" size="sm" onClick={() => handleCancelImagingJob(job)}>
+                          Cancel
+                        </Button>
+                      )}
+                      {(job.status === 'failed' || job.status === 'cancelled') && job.attemptCount < job.maxAttempts && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleRetryImagingJob(job)}
+                          icon={<RotateCcw className="w-3 h-3" />}
+                          iconPosition="left"
+                        >
+                          Retry
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
 
           {/* Clinical Imaging Annotations & Discussion Thread */}
           <ImagingAnnotations />
@@ -875,6 +1121,25 @@ export const CaseWorkspace: React.FC = () => {
         </div>
       )}
 
+      {/* TAB: CLINICAL RECORDS */}
+      {activeTab === 'clinical' && (
+        <ClinicalRecordsPanel
+          caseId={caseData.id}
+          files={files}
+          examinations={examinations}
+          questionnaires={questionnaires}
+          radiologyObservations={radiologyObservations}
+          isLoadingRecords={isLoadingRecords}
+          recordsError={recordsError}
+          onExaminationAdded={(rec) => setExaminations((prev) => [rec, ...prev])}
+          onQuestionnaireAdded={(rec) => setQuestionnaires((prev) => [rec, ...prev])}
+          onRadiologyObservationAdded={(rec) => setRadiologyObservations((prev) => [rec, ...prev])}
+          onRadiologyObservationUpdated={(updated) =>
+            setRadiologyObservations((prev) => prev.map((o) => (o.id === updated.id ? updated : o)))
+          }
+        />
+      )}
+
       {/* TAB 4: FILES */}
       {activeTab === 'files' && (
         <div className="space-y-6 animate-fade-up">
@@ -909,10 +1174,10 @@ export const CaseWorkspace: React.FC = () => {
                   <Upload className="w-5 h-5" />
                 </div>
                 <h4 className="font-serif text-lg font-medium text-primary">
-                  Upload Radiographic Imaging (DICOM / STL / CBCT)
+                  Upload Radiographic Imaging (DICOM / NRRD / NIfTI / STL)
                 </h4>
                 <p className="text-xs text-muted">
-                  Drag and drop DICOM series (.dcm, .nii, .gz) or virtual surgical plans (.stl, .ply) up to 500MB.
+                  Drag and drop imaging volumes (.dcm, .dicom, .nrrd, .nii, .nii.gz, .zip) or 3D surface meshes (.stl, .obj, .vtk). Maximum file size follows configured storage plan tier (50 MB Free / up to 2 GB Pro+).
                 </p>
               </div>
             )}
@@ -920,9 +1185,24 @@ export const CaseWorkspace: React.FC = () => {
 
           {/* Files List */}
           <div className="space-y-3">
-            <h3 className="font-serif text-lg font-medium text-primary">
-              Associated Case Files ({files.length})
-            </h3>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <h3 className="font-serif text-lg font-medium text-primary">
+                Associated Case Files ({files.length})
+              </h3>
+              <div className="flex items-center gap-2 text-xs">
+                <span className="text-muted">Processing Epoch:</span>
+                <select
+                  value={fileScanEpoch}
+                  onChange={(e) => setFileScanEpoch(e.target.value as ImagingScanEpoch)}
+                  className="bg-surface border border-border-hairline rounded-lg px-2 py-1 text-primary text-xs"
+                >
+                  <option value="pre_op">Pre-Operative (pre_op)</option>
+                  <option value="post_op">Post-Operative (post_op)</option>
+                  <option value="baseline">Baseline (baseline)</option>
+                  <option value="followup">Follow-Up (followup)</option>
+                </select>
+              </div>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {files.map(f => (
                 <Card key={f.id} className="p-4 flex items-center justify-between gap-3 bg-surface border border-border-hairline shadow-card">
@@ -949,11 +1229,38 @@ export const CaseWorkspace: React.FC = () => {
                       ) : (
                         <h4 className="text-xs font-medium text-primary truncate max-w-xs">{f.name}</h4>
                       )}
-                      <p className="text-[11px] text-muted">{f.type} • {f.size} • Uploaded {f.uploadDate}</p>
+                      <p className="text-[11px] text-muted">
+                        {f.type} • {f.size} • Uploaded {f.uploadDate}
+                        {f.checksumVerificationStatus === 'verified_server' && (
+                          <span className="ml-1.5 text-status-completed font-medium">• Hash Verified</span>
+                        )}
+                        {f.checksumVerificationStatus === 'client_declared' && (
+                          <span className="ml-1.5 text-secondary">• Hash Declared</span>
+                        )}
+                      </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    {/\.(nrrd|nhdr|nii|nii\.gz|dcm|dicom)$/i.test(f.name) && (
+                      <button
+                        type="button"
+                        disabled={processingFileId === f.id}
+                        onClick={() => handleQueueScanProcessing(f)}
+                        className="px-2 py-1 rounded text-[11px] font-mono bg-elevated border border-border-hairline text-[#8EC5E8] hover:text-primary transition-colors disabled:opacity-50"
+                        title="Queue asynchronous 3D Slicer processing"
+                      >
+                        {processingFileId === f.id ? 'Queuing...' : 'Process 3D'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadFile(f)}
+                      className="p-1.5 rounded text-muted hover:text-primary transition-colors"
+                      title="Download file"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -1429,6 +1736,11 @@ export const CaseWorkspace: React.FC = () => {
         isOpen={isRunAnalysisModalOpen}
         onClose={() => setIsRunAnalysisModalOpen(false)}
         caseItem={caseData}
+        files={files}
+        activeJobs={imagingJobs}
+        onImagingJobCreated={(job) => {
+          setImagingJobs((prev) => [job, ...prev.filter((j) => j.id !== job.id)]);
+        }}
         onComplete={(updated) => {
           setCaseData(updated);
         }}
@@ -1446,8 +1758,17 @@ export const CaseWorkspace: React.FC = () => {
         isOpen={isMobileModalOpen}
         onClose={() => setIsMobileModalOpen(false)}
         patientName={caseData.patientName}
-        onVoiceNoteAdded={(transcript) => {
-          setCaseData(prev => prev ? { ...prev, notes: (prev.notes ? `${prev.notes}\n\n[Dictation] ` : '[Dictation] ') + transcript } : null);
+        onVoiceNoteAdded={async (transcript) => {
+          if (!caseData) return;
+          const updatedNotes = (caseData.notes ? `${caseData.notes}\n\n[Dictation] ` : '[Dictation] ') + transcript;
+          setCaseData(prev => prev ? { ...prev, notes: updatedNotes } : null);
+          try {
+            const updated = await api.updateCase(caseData.id, { notes: updatedNotes });
+            setCaseData(updated);
+            toast({ type: 'success', title: 'Dictation Saved', message: 'Case notes updated.' });
+          } catch (err: any) {
+            toast({ type: 'warning', title: 'Saved Locally Only', message: err?.message || 'Could not persist to server' });
+          }
         }}
       />
 

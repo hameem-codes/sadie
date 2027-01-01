@@ -1,13 +1,27 @@
 import {
   CaseItem,
+  CaseFile,
+  UploadSessionResponse,
+  SignedUrlResponse,
   UserItem,
   KnowledgeDocument,
   RubricCriterion,
   RubricVersion,
   CopilotConversation,
   CopilotMessage,
-  SurgicalStage
+  EpistemicState,
+  RadiologySource,
+  RadiologyMethod,
+  VerificationStatus,
+  ClinicalExaminationRecord,
+  QuestionnaireItemResponse,
+  PatientQuestionnaireRecord,
+  RadiologicalObservationRecord,
+  ImagingJob,
+  ImagingJobType,
+  ImagingScanEpoch
 } from '../types';
+import * as tus from 'tus-js-client';
 
 export interface ApiResponse<T> {
   data: T | null;
@@ -29,153 +43,842 @@ export function wrapResponse<T>(data: T, message?: string, status: number = 200)
     timestamp: new Date().toISOString()
   };
 }
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  details?: unknown;
+  requestId?: string;
+
+  constructor(status: number, message: string, code?: string, details?: unknown, requestId?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+    this.requestId = requestId;
+  }
+}
+
+// Helper for cross-environment safe variable lookup (Vite browser vs Node test environments)
+const getEnvVar = (key: string): string | undefined => {
+  if (typeof import.meta !== 'undefined' && import.meta.env) {
+    const val = (import.meta.env as Record<string, any>)[key];
+    if (typeof val === 'string') return val;
+  }
+  const g = globalThis as Record<string, any>;
+  if (typeof g.process !== 'undefined' && g.process.env) {
+    return g.process.env[key];
+  }
+  return undefined;
+};
+
+/**
+ * Retrieves the active session Bearer token from localStorage or session environment.
+ * In production mode, never hardcodes or defaults to any test token.
+ */
+export function getAuthToken(): string | null {
+  if (typeof window !== 'undefined' && window.localStorage) {
+    const token =
+      localStorage.getItem('supabase_access_token') ||
+      localStorage.getItem('sb-access-token') ||
+      sessionStorage.getItem('supabase_access_token');
+    if (token) return token;
+  }
+
+  // Never hardcode test tokens in production environments
+  const g = globalThis as Record<string, any>;
+  const isProd =
+    Boolean(import.meta.env?.PROD) ||
+    (typeof g.process !== 'undefined' && g.process.env?.NODE_ENV === 'production');
+
+  if (!isProd) {
+    const devToken = getEnvVar('VITE_DEV_AUTH_TOKEN');
+    if (devToken) return devToken;
+
+    // Default development role token for offline testing against local SQLite
+    return 'test-token-chief-surgeon';
+  }
+
+  return null;
+}
+
+export const getApiBase = (): string => {
+  return getEnvVar('VITE_API_BASE_URL') || '/api';
+};
+
+export interface ApiFetchOptions extends RequestInit {
+  token?: string;
+  params?: Record<string, string | number | boolean | undefined | null>;
+}
+
+/**
+ * Standard HTTP fetch adapter for the ADRAB backend API.
+ * Unwraps standardized { success, data, meta } envelopes and maps errors into ApiError instances.
+ */
+export async function apiFetch<T>(endpoint: string, options: ApiFetchOptions = {}): Promise<T> {
+  const { token, params, headers: customHeaders, ...restOptions } = options;
+
+  let url = `${getApiBase()}${endpoint}`;
+  if (params) {
+    const searchParams = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null && value !== '') {
+        searchParams.append(key, String(value));
+      }
+    }
+    const queryString = searchParams.toString();
+    if (queryString) {
+      url += (url.includes('?') ? '&' : '?') + queryString;
+    }
+  }
+
+  const authToken = token !== undefined ? token : getAuthToken();
+  const headers = new Headers(customHeaders || {});
+
+  if (!headers.has('Content-Type') && restOptions.body && typeof restOptions.body === 'string') {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (authToken) {
+    headers.set('Authorization', `Bearer ${authToken}`);
+  }
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...restOptions,
+      headers,
+    });
+  } catch (netErr: any) {
+    throw new ApiError(0, `Network error: Unable to reach ${url}. ${netErr?.message || ''}`, 'NETWORK_ERROR');
+  }
+
+  let json: any = null;
+  const contentType = response.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    try {
+      json = await response.json();
+    } catch {
+      throw new ApiError(response.status, 'Invalid JSON response from server', 'PARSE_ERROR');
+    }
+  }
+
+  if (!response.ok || (json && json.success === false)) {
+    const errorPayload = json?.error;
+    const message = errorPayload?.message || `HTTP ${response.status}: Request failed`;
+    const code =
+      errorPayload?.code ||
+      (response.status === 404
+        ? 'NOT_FOUND'
+        : response.status === 401
+          ? 'UNAUTHORIZED'
+          : response.status === 403
+            ? 'FORBIDDEN'
+            : response.status === 501
+              ? 'CLINICAL_GUARDRAIL_BLOCKED'
+              : 'API_ERROR');
+    if (response.status === 401 && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('adrab:auth:unauthorized'));
+    }
+
+    throw new ApiError(response.status, message, code, errorPayload?.details, errorPayload?.requestId);
+  }
+
+  if (json && typeof json === 'object' && 'success' in json && 'data' in json) {
+    return json.data as T;
+  }
+
+  return json as T;
+}
+
 import {
-  mockCases,
   mockUsers,
   mockKnowledgeDocuments,
   mockRubricCriteria,
-  mockRubricVersions,
-  mockCopilotConversations
+  mockRubricVersions
 } from '../data/mockData';
 
-// Local in-memory state initialized from mock data
-let casesState: CaseItem[] = [...mockCases];
+// Local in-memory state initialized from mock data for non-case domains (users, knowledge)
 let usersState: UserItem[] = [...mockUsers];
 let knowledgeDocsState: KnowledgeDocument[] = [...mockKnowledgeDocuments];
-let conversationsState: CopilotConversation[] = [...mockCopilotConversations];
 
 const delay = (ms: number = 180) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export const api = {
-  // Case APIs
-  async getCases(filter?: {
-    search?: string;
-    tab?: 'all' | 'mine' | 'shared';
-    status?: string;
-    procedure?: string;
-    currentUserId?: string;
-  }): Promise<CaseItem[]> {
-    await delay();
-    let result = [...casesState];
+  // =========================================================================
+  // Case Management APIs (OP-01 to OP-06 + OP-07 Guardrail)
+  // =========================================================================
 
-    if (filter?.search) {
-      const q = filter.search.toLowerCase();
-      result = result.filter(
-        c =>
-          c.caseNumber.toLowerCase().includes(q) ||
-          c.patientName.toLowerCase().includes(q) ||
-          c.patientId.toLowerCase().includes(q) ||
-          c.procedure.toLowerCase().includes(q)
+  /**
+   * OP-01: List, search, and filter cases
+   */
+  async getCases(
+    filter?: {
+      search?: string;
+      tab?: 'all' | 'mine' | 'shared';
+      status?: string;
+      procedure?: string;
+      currentUserId?: string;
+    },
+    options?: ApiFetchOptions
+  ): Promise<CaseItem[]> {
+    const params: Record<string, string | undefined> = {};
+    if (filter?.search) params.search = filter.search;
+    if (filter?.tab) params.tab = filter.tab;
+    if (filter?.status && filter.status !== 'all') params.status = filter.status;
+    if (filter?.procedure && filter.procedure !== 'all') params.procedure = filter.procedure;
+    if (filter?.currentUserId) params.currentUserId = filter.currentUserId;
+
+    return await apiFetch<CaseItem[]>('/cases', {
+      method: 'GET',
+      params,
+      ...options,
+    });
+  },
+
+  /**
+   * OP-02: Retrieve case details by ID
+   */
+  async getCaseById(id: string, options?: ApiFetchOptions): Promise<CaseItem | null> {
+    if (!id || typeof id !== 'string') return null;
+    try {
+      return await apiFetch<CaseItem>(`/cases/${encodeURIComponent(id)}`, {
+        method: 'GET',
+        ...options,
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        return null;
+      }
+      throw err;
+    }
+  },
+
+  /**
+   * OP-03: Create a new surgical case
+   */
+  async createCase(data: Partial<CaseItem>, options?: ApiFetchOptions): Promise<CaseItem> {
+    return await apiFetch<CaseItem>('/cases', {
+      method: 'POST',
+      body: JSON.stringify(data),
+      ...options,
+    });
+  },
+
+  /**
+   * OP-04: Update an existing case
+   */
+  async updateCase(id: string, data: Partial<CaseItem>, options?: ApiFetchOptions): Promise<CaseItem> {
+    if (!id) throw new ApiError(400, 'Case ID is required for update.', 'BAD_REQUEST');
+    return await apiFetch<CaseItem>(`/cases/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+      ...options,
+    });
+  },
+
+  /**
+   * OP-05: Delete or soft-archive a case
+   */
+  async deleteCase(id: string, options?: ApiFetchOptions): Promise<boolean> {
+    if (!id) throw new ApiError(400, 'Case ID is required for deletion.', 'BAD_REQUEST');
+    const res = await apiFetch<{ success: boolean; id?: string }>(`/cases/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      ...options,
+    });
+    return res?.success ?? true;
+  },
+
+  /**
+   * OP-06: Duplicate a case as a new draft
+   */
+  async duplicateCase(id: string, options?: ApiFetchOptions): Promise<CaseItem> {
+    if (!id) throw new ApiError(400, 'Case ID is required for duplication.', 'BAD_REQUEST');
+    return await apiFetch<CaseItem>(`/cases/${encodeURIComponent(id)}/duplicate`, {
+      method: 'POST',
+      ...options,
+    });
+  },
+
+  /**
+   * OP-07: Trigger clinical analysis (Protected by strict clinical safety guardrail)
+   * Strictly calls POST /api/cases/:id/analyze which returns HTTP 501 CLINICAL_GUARDRAIL_BLOCKED.
+   * No scores or predictions are fabricated.
+   */
+  async runAnalysis(id: string, options?: ApiFetchOptions): Promise<CaseItem> {
+    if (!id) throw new ApiError(400, 'Case ID is required for analysis.', 'BAD_REQUEST');
+    return await apiFetch<CaseItem>(`/cases/${encodeURIComponent(id)}/analyze`, {
+      method: 'POST',
+      ...options,
+    });
+  },
+
+  // =========================================================================
+  // Medical Imaging & Case Files APIs (Phase 2: OP-08 to OP-14)
+  // =========================================================================
+
+  /**
+   * OP-08: List case files
+   */
+  async getCaseFiles(caseId: string, options?: ApiFetchOptions): Promise<CaseFile[]> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to fetch files.', 'BAD_REQUEST');
+    return await apiFetch<CaseFile[]>(`/cases/${encodeURIComponent(caseId)}/files`, {
+      method: 'GET',
+      ...options,
+    });
+  },
+
+  /**
+   * OP-09: Upload small/buffered case file (<= 4.5 MB) via base64 payload
+   */
+  async uploadSmallFile(
+    caseId: string,
+    input: {
+      name: string;
+      data: string;
+      mimeType?: string;
+      isKeyImaging?: boolean;
+    },
+    options?: ApiFetchOptions
+  ): Promise<CaseFile> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required for file upload.', 'BAD_REQUEST');
+    if (!input.name) throw new ApiError(400, 'Filename is required.', 'BAD_REQUEST');
+    if (!input.data) throw new ApiError(400, 'File data is required.', 'BAD_REQUEST');
+
+    return await apiFetch<CaseFile>(`/cases/${encodeURIComponent(caseId)}/files`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+      ...options,
+    });
+  },
+
+  /**
+   * OP-10: Request direct-to-storage upload authorization session
+   */
+  async createUploadSession(
+    caseId: string,
+    input: {
+      filename: string;
+      fileSizeBytes: number;
+      mimeType?: string;
+      clientDeclaredSha256?: string;
+      isKeyImaging?: boolean;
+    },
+    options?: ApiFetchOptions
+  ): Promise<UploadSessionResponse> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required for upload session.', 'BAD_REQUEST');
+    if (!input.filename) throw new ApiError(400, 'Filename is required.', 'BAD_REQUEST');
+    if (typeof input.fileSizeBytes !== 'number' || isNaN(input.fileSizeBytes) || input.fileSizeBytes <= 0) {
+      throw new ApiError(400, 'fileSizeBytes must be a positive number.', 'BAD_REQUEST');
+    }
+
+    return await apiFetch<UploadSessionResponse>(`/cases/${encodeURIComponent(caseId)}/files/upload-url`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+      ...options,
+    });
+  },
+
+  /**
+   * OP-11: Confirm completed direct-to-storage upload and commit metadata
+   */
+  async confirmUploadSession(
+    caseId: string,
+    input: {
+      sessionId: string;
+      actualSizeBytes?: number;
+      clientSha256?: string;
+    },
+    options?: ApiFetchOptions
+  ): Promise<CaseFile> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required for confirmation.', 'BAD_REQUEST');
+    if (!input.sessionId) throw new ApiError(400, 'sessionId is required.', 'BAD_REQUEST');
+
+    return await apiFetch<CaseFile>(`/cases/${encodeURIComponent(caseId)}/files/confirm`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+      ...options,
+    });
+  },
+
+  /**
+   * OP-12: Download file URL generator (with optional signed token)
+   */
+  downloadCaseFileUrl(caseId: string, fileId: string, token?: string): string {
+    return `${getApiBase()}/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/download${
+      token ? `?token=${encodeURIComponent(token)}` : ''
+    }`;
+  },
+
+  /**
+   * OP-13: Obtain short-lived signed download URL for secure viewing
+   */
+  async getSignDownloadUrl(
+    caseId: string,
+    fileId: string,
+    expiresInSeconds: number = 900,
+    options?: ApiFetchOptions
+  ): Promise<SignedUrlResponse> {
+    if (!caseId || !fileId) throw new ApiError(400, 'Case ID and File ID are required.', 'BAD_REQUEST');
+
+    return await apiFetch<SignedUrlResponse>(
+      `/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}/sign`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ expiresInSeconds }),
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * OP-14: Delete a case file
+   */
+  async deleteCaseFile(caseId: string, fileId: string, options?: ApiFetchOptions): Promise<boolean> {
+    if (!caseId || !fileId) throw new ApiError(400, 'Case ID and File ID are required for deletion.', 'BAD_REQUEST');
+
+    const res = await apiFetch<{ success: boolean; fileId: string }>(
+      `/cases/${encodeURIComponent(caseId)}/files/${encodeURIComponent(fileId)}`,
+      {
+        method: 'DELETE',
+        ...options,
+      }
+    );
+    return res?.success ?? true;
+  },
+
+  // =========================================================================
+  // Asynchronous 3D Imaging Processing Jobs (Phase 03 Step 03)
+  // =========================================================================
+
+  /**
+   * List asynchronous 3D Slicer imaging jobs for a case
+   */
+  async getImagingJobs(caseId: string, options?: ApiFetchOptions): Promise<ImagingJob[]> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to list imaging jobs.', 'BAD_REQUEST');
+    return await apiFetch<ImagingJob[]>(`/cases/${encodeURIComponent(caseId)}/imaging/jobs`, {
+      method: 'GET',
+      ...options,
+    });
+  },
+
+  /**
+   * Enqueue a new 3D Slicer processing job for an uploaded volumetric scan
+   */
+  async createImagingJob(
+    caseId: string,
+    input: {
+      sourceFileId: string;
+      secondaryFileId?: string;
+      scanEpoch?: ImagingScanEpoch;
+      jobType?: ImagingJobType;
+      parameters?: Record<string, unknown>;
+      idempotencyKey?: string;
+    },
+    options?: ApiFetchOptions
+  ): Promise<ImagingJob> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to queue imaging job.', 'BAD_REQUEST');
+    if (!input.sourceFileId) throw new ApiError(400, 'sourceFileId is required.', 'BAD_REQUEST');
+
+    return await apiFetch<ImagingJob>(`/cases/${encodeURIComponent(caseId)}/imaging/jobs`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+      ...options,
+    });
+  },
+
+  /**
+   * Retrieve status and extracted evidence for a single imaging job
+   */
+  async getImagingJob(caseId: string, jobId: string, options?: ApiFetchOptions): Promise<ImagingJob> {
+    if (!caseId || !jobId) throw new ApiError(400, 'Case ID and Job ID are required.', 'BAD_REQUEST');
+    return await apiFetch<ImagingJob>(
+      `/cases/${encodeURIComponent(caseId)}/imaging/jobs/${encodeURIComponent(jobId)}`,
+      {
+        method: 'GET',
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * Retry a failed, cancelled, or lease-expired imaging job
+   */
+  async retryImagingJob(caseId: string, jobId: string, options?: ApiFetchOptions): Promise<ImagingJob> {
+    if (!caseId || !jobId) throw new ApiError(400, 'Case ID and Job ID are required to retry job.', 'BAD_REQUEST');
+    return await apiFetch<ImagingJob>(
+      `/cases/${encodeURIComponent(caseId)}/imaging/jobs/${encodeURIComponent(jobId)}/retry`,
+      {
+        method: 'POST',
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * Cancel a queued or running imaging job
+   */
+  async cancelImagingJob(caseId: string, jobId: string, options?: ApiFetchOptions): Promise<ImagingJob> {
+    if (!caseId || !jobId) throw new ApiError(400, 'Case ID and Job ID are required to cancel job.', 'BAD_REQUEST');
+    return await apiFetch<ImagingJob>(
+      `/cases/${encodeURIComponent(caseId)}/imaging/jobs/${encodeURIComponent(jobId)}`,
+      {
+        method: 'DELETE',
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * High-Level Upload Workflow:
+   * Handles format validation, small-file buffered uploads (<= 4.5 MB),
+   * and direct-to-storage uploads (> 4.5 MB via signed PUT or TUS).
+   */
+  async uploadFile(
+    caseId: string,
+    file: File,
+    options?: {
+      onProgress?: (percent: number) => void;
+      isKeyImaging?: boolean;
+      sha256?: string;
+    }
+  ): Promise<CaseFile> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required for upload.', 'BAD_REQUEST');
+    if (!file) throw new ApiError(400, 'File is required for upload.', 'BAD_REQUEST');
+
+    // 1. Validate File Format against approved clinical extensions (must stay aligned with storage-service ALLOWED_EXTENSIONS)
+    const supportedExtensions = [
+      '.dcm', '.dicom', '.nrrd', '.stl', '.obj', '.vtk', '.nii', '.nii.gz',
+      '.tif', '.tiff', '.jpg', '.jpeg', '.png', '.pdf', '.zip', '.tar.gz'
+    ];
+    const lowerName = file.name.toLowerCase();
+    const isSupported = supportedExtensions.some((ext) => lowerName.endsWith(ext));
+    if (!isSupported) {
+      throw new ApiError(
+        400,
+        `Unsupported file format for "${file.name}". Supported extensions: DICOM (.dcm, .dicom), NRRD (.nrrd), NIfTI (.nii, .nii.gz), 3D Meshes (.stl, .obj, .vtk), TIFF, PNG, JPG, PDF, ZIP.`,
+        'INVALID_FILE_TYPE'
       );
     }
 
-    if (filter?.tab === 'mine' && filter.currentUserId) {
-      result = result.filter(c => c.ownerId === filter.currentUserId);
-    } else if (filter?.tab === 'shared') {
-      result = result.filter(c => c.isShared);
+    const SERVERLESS_BODY_LIMIT_BYTES = 4.5 * 1024 * 1024; // 4.5 MB limit
+
+    // 2. Small files (<= 4.5 MB): Upload via buffered small-file API
+    if (file.size <= SERVERLESS_BODY_LIMIT_BYTES) {
+      options?.onProgress?.(20);
+      let base64Data: string;
+
+      if (typeof FileReader !== 'undefined') {
+        base64Data = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            options?.onProgress?.(50);
+            resolve(reader.result as string);
+          };
+          reader.onerror = () => reject(new ApiError(0, 'Failed to read file from disk.', 'FILE_READ_ERROR'));
+          reader.readAsDataURL(file);
+        });
+      } else if (typeof (file as unknown as { arrayBuffer?: () => Promise<ArrayBuffer> }).arrayBuffer === 'function') {
+        const ab = await file.arrayBuffer();
+        const g = globalThis as Record<string, unknown>;
+        if (typeof (g as { Buffer?: { from: (buf: ArrayBuffer) => { toString: (enc: string) => string } } }).Buffer !== 'undefined') {
+          base64Data = `data:${file.type || 'application/octet-stream'};base64,${(g as { Buffer: { from: (buf: ArrayBuffer) => { toString: (enc: string) => string } } }).Buffer.from(ab).toString('base64')}`;
+        } else {
+          let binary = '';
+          const bytes = new Uint8Array(ab);
+          for (let i = 0; i < bytes.byteLength; i++) {
+            binary += String.fromCharCode(bytes[i]);
+          }
+          base64Data = `data:${file.type || 'application/octet-stream'};base64,${btoa(binary)}`;
+        }
+      } else {
+        throw new ApiError(0, 'Unsupported runtime for reading file bytes.', 'FILE_READ_ERROR');
+      }
+
+      options?.onProgress?.(75);
+      const record = await this.uploadSmallFile(caseId, {
+        name: file.name,
+        data: base64Data,
+        mimeType: file.type || undefined,
+        isKeyImaging: options?.isKeyImaging,
+      });
+      options?.onProgress?.(100);
+      return record;
     }
 
-    if (filter?.status && filter.status !== 'all') {
-      result = result.filter(c => c.status === filter.status);
+    // 3. Large files (> 4.5 MB): Use Direct-to-Storage Upload Session Protocol
+    options?.onProgress?.(5);
+    const session = await this.createUploadSession(caseId, {
+      filename: file.name,
+      fileSizeBytes: file.size,
+      mimeType: file.type || undefined,
+      clientDeclaredSha256: options?.sha256,
+      isKeyImaging: options?.isKeyImaging,
+    });
+
+    // Transfer direct to storage
+    if (session.uploadMethod === 'resumable-tus') {
+      let endpoint = session.tusEndpoint || session.uploadUrl;
+      if (endpoint.startsWith('/api')) {
+        const base = getApiBase();
+        endpoint = base.startsWith('http') ? `${base.replace(/\/api$/, '')}${endpoint}` : endpoint;
+      }
+      const uploadToken = session.uploadToken || (session.headers ? session.headers['x-signature'] : '');
+
+      await new Promise<void>((resolve, reject) => {
+        const tusUpload = new tus.Upload(file, {
+          endpoint,
+          chunkSize: session.chunkSizeBytes || 6 * 1024 * 1024,
+          headers: {
+            'x-signature': uploadToken,
+          },
+          uploadDataDuringCreation: true,
+          removeFingerprintOnSuccess: true,
+          metadata: session.metadata || {
+            bucketName: session.bucketName,
+            objectName: session.storagePath,
+            contentType: file.type || 'application/octet-stream',
+          },
+          uploadSize: file.size,
+          onProgress: (bytesUploaded, bytesTotal) => {
+            if (bytesTotal > 0 && options?.onProgress) {
+              const pct = 10 + Math.round((bytesUploaded / bytesTotal) * 80);
+              options.onProgress(pct);
+            }
+          },
+          onError: (err) => {
+            reject(new ApiError(0, `TUS resumable upload failed: ${err.message}`, 'TUS_UPLOAD_FAILED'));
+          },
+          onSuccess: () => {
+            options?.onProgress?.(92);
+            resolve();
+          },
+        });
+        tusUpload.start();
+      });
+    } else {
+      // Standard Signed PUT upload
+      let uploadTarget = session.signedPutUrl || session.uploadUrl;
+      if (!uploadTarget) {
+        throw new ApiError(500, 'Server did not return a valid signed upload destination.', 'STORAGE_CONFIG_ERROR');
+      }
+      if (uploadTarget.startsWith('/api')) {
+        const base = getApiBase();
+        uploadTarget = base.startsWith('http') ? `${base.replace(/\/api$/, '')}${uploadTarget}` : uploadTarget;
+      }
+
+      await new Promise<void>((resolve, reject) => {
+        if (typeof XMLHttpRequest !== 'undefined') {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', uploadTarget);
+          if (file.type) {
+            xhr.setRequestHeader('Content-Type', file.type);
+          }
+          xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable && options?.onProgress) {
+              const pct = 10 + Math.round((evt.loaded / evt.total) * 80);
+              options.onProgress(pct);
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              options?.onProgress?.(92);
+              resolve();
+            } else {
+              reject(new ApiError(xhr.status, `Signed direct PUT failed with HTTP ${xhr.status}`, 'PUT_UPLOAD_FAILED'));
+            }
+          };
+          xhr.onerror = () => {
+            reject(new ApiError(0, 'Network failure during direct file transfer to storage.', 'NETWORK_ERROR'));
+          };
+          xhr.send(file);
+        } else {
+          // Node or fetch environment
+          fetch(uploadTarget, {
+            method: 'PUT',
+            body: file,
+            headers: file.type ? { 'Content-Type': file.type } : {},
+          })
+            .then((r) => {
+              if (r.ok) {
+                options?.onProgress?.(92);
+                resolve();
+              } else {
+                reject(new ApiError(r.status, `Signed direct PUT failed with HTTP ${r.status}`, 'PUT_UPLOAD_FAILED'));
+              }
+            })
+            .catch((e) => reject(new ApiError(0, `Network failure: ${e.message}`, 'NETWORK_ERROR')));
+        }
+      });
     }
 
-    if (filter?.procedure && filter.procedure !== 'all') {
-      result = result.filter(c => c.procedure === filter.procedure);
+    // Step 3: Confirm with backend to atomically persist metadata
+    options?.onProgress?.(95);
+    const confirmed = await this.confirmUploadSession(caseId, {
+      sessionId: session.sessionId,
+      actualSizeBytes: file.size,
+      clientSha256: options?.sha256,
+    });
+    options?.onProgress?.(100);
+    return confirmed;
+  },
+
+  // =========================================================================
+  // Raw Clinical Records APIs (Phase 3: OP-15 to OP-21)
+  // =========================================================================
+
+  /**
+   * OP-15: Retrieve clinician examination notes for a case
+   */
+  async getExaminations(caseId: string, options?: ApiFetchOptions): Promise<ClinicalExaminationRecord[]> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to fetch examinations.', 'BAD_REQUEST');
+    return await apiFetch<ClinicalExaminationRecord[]>(`/cases/${encodeURIComponent(caseId)}/clinical/examinations`, {
+      method: 'GET',
+      ...options,
+    });
+  },
+
+  /**
+   * OP-16: Record a new clinician examination note (raw records only)
+   */
+  async recordExamination(
+    caseId: string,
+    input: {
+      examDate?: string;
+      clinicalStage: string;
+      domain: string;
+      notes?: string;
+      epistemicState?: EpistemicState;
+      stateReason?: string;
+      findings?: ClinicalExaminationRecord['findings'];
+    },
+    options?: ApiFetchOptions
+  ): Promise<ClinicalExaminationRecord> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to record examination.', 'BAD_REQUEST');
+    if (!input.domain?.trim()) throw new ApiError(400, 'Examination domain is required.', 'BAD_REQUEST');
+    if (!input.clinicalStage?.trim()) throw new ApiError(400, 'Clinical stage is required.', 'BAD_REQUEST');
+
+    return await apiFetch<ClinicalExaminationRecord>(`/cases/${encodeURIComponent(caseId)}/clinical/examinations`, {
+      method: 'POST',
+      body: JSON.stringify(input),
+      ...options,
+    });
+  },
+
+  /**
+   * OP-17: Retrieve patient-reported questionnaire responses (PROMs)
+   */
+  async getQuestionnaires(caseId: string, options?: ApiFetchOptions): Promise<PatientQuestionnaireRecord[]> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to fetch questionnaires.', 'BAD_REQUEST');
+    return await apiFetch<PatientQuestionnaireRecord[]>(
+      `/cases/${encodeURIComponent(caseId)}/clinical/questionnaires`,
+      {
+        method: 'GET',
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * OP-18: Record patient-reported questionnaire response (PROM)
+   */
+  async recordQuestionnaire(
+    caseId: string,
+    input: {
+      instrumentName: string;
+      instrumentVersion?: string;
+      respondentType?: 'patient' | 'proxy' | 'parent';
+      completionDate?: string;
+      responses: QuestionnaireItemResponse[];
+      epistemicState?: EpistemicState;
+    },
+    options?: ApiFetchOptions
+  ): Promise<PatientQuestionnaireRecord> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to record questionnaire.', 'BAD_REQUEST');
+    if (!input.instrumentName?.trim()) throw new ApiError(400, 'Instrument name is required.', 'BAD_REQUEST');
+    if (!Array.isArray(input.responses)) throw new ApiError(400, 'Responses array is required.', 'BAD_REQUEST');
+
+    return await apiFetch<PatientQuestionnaireRecord>(
+      `/cases/${encodeURIComponent(caseId)}/clinical/questionnaires`,
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * OP-19: Retrieve raw radiological observations for a case
+   */
+  async getRadiologyObservations(
+    caseId: string,
+    options?: ApiFetchOptions
+  ): Promise<RadiologicalObservationRecord[]> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to fetch radiological observations.', 'BAD_REQUEST');
+    return await apiFetch<RadiologicalObservationRecord[]>(
+      `/cases/${encodeURIComponent(caseId)}/clinical/radiology`,
+      {
+        method: 'GET',
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * OP-20: Record a raw radiological observation (no scoring or AI diagnosis)
+   */
+  async recordRadiologyObservation(
+    caseId: string,
+    input: {
+      anatomicalRegion: string;
+      observationText: string;
+      observationSource: RadiologySource;
+      observationMethod: RadiologyMethod;
+      imagingFileId?: string;
+      measurementValue?: number;
+      measurementUnit?: string;
+      referenceRange?: [number, number];
+      epistemicState?: EpistemicState;
+      epistemicNotes?: string;
+    },
+    options?: ApiFetchOptions
+  ): Promise<RadiologicalObservationRecord> {
+    if (!caseId) throw new ApiError(400, 'Case ID is required to record observation.', 'BAD_REQUEST');
+    if (!input.anatomicalRegion?.trim()) throw new ApiError(400, 'Anatomical region is required.', 'BAD_REQUEST');
+    if (!input.observationText?.trim()) throw new ApiError(400, 'Observation text is required.', 'BAD_REQUEST');
+
+    return await apiFetch<RadiologicalObservationRecord>(
+      `/cases/${encodeURIComponent(caseId)}/clinical/radiology`,
+      {
+        method: 'POST',
+        body: JSON.stringify(input),
+        ...options,
+      }
+    );
+  },
+
+  /**
+   * OP-21: Verify, refute, or amend a raw radiological observation
+   */
+  async verifyRadiologyObservation(
+    caseId: string,
+    obsId: string,
+    status: VerificationStatus,
+    amendedText?: string,
+    options?: ApiFetchOptions
+  ): Promise<RadiologicalObservationRecord> {
+    if (!caseId || !obsId) {
+      throw new ApiError(400, 'Case ID and Observation ID are required for verification.', 'BAD_REQUEST');
     }
-
-    return result;
-  },
-
-  async getCaseById(id: string): Promise<CaseItem | null> {
-    await delay();
-    const found = casesState.find(c => c.id === id);
-    return found ? { ...found } : null;
-  },
-
-  async createCase(data: Partial<CaseItem>): Promise<CaseItem> {
-    await delay();
-    const newId = `case-${Date.now()}`;
-    const newCaseNumber = `MX-2026-${Math.floor(1000 + Math.random() * 9000)}`;
-    const newCase: CaseItem = {
-      id: newId,
-      caseNumber: newCaseNumber,
-      patientName: data.patientName || 'Anonymous Patient',
-      patientId: data.patientId || `MRN-${Math.floor(100000 + Math.random() * 899999)}`,
-      age: data.age || 30,
-      gender: data.gender || 'Female',
-      procedure: data.procedure || 'Bimaxillary Osteotomy',
-      stage: data.stage || 'Pre-Operative Planning',
-      status: 'draft',
-      lastUpdated: 'Just now',
-      surgeryDate: data.surgeryDate || new Date().toISOString().split('T')[0],
-      primarySurgeon: data.primarySurgeon || 'Primary Evaluator',
-      evaluator: 'SADIE Evaluator v3.2',
-      ownerId: 'usr-1',
-      isShared: false,
-      notes: data.notes || '',
-      domainScores: [],
-      measurements: [],
-      evidence: [],
-      files: [],
-      ...data
-    };
-    casesState = [newCase, ...casesState];
-    return newCase;
-  },
-
-  async updateCase(id: string, data: Partial<CaseItem>): Promise<CaseItem> {
-    await delay();
-    const index = casesState.findIndex(c => c.id === id);
-    if (index === -1) throw new Error('Case not found');
-    casesState[index] = { ...casesState[index], ...data, lastUpdated: 'Just now' };
-    return { ...casesState[index] };
-  },
-
-  async deleteCase(id: string): Promise<boolean> {
-    await delay();
-    casesState = casesState.filter(c => c.id !== id);
-    return true;
-  },
-
-  async duplicateCase(id: string): Promise<CaseItem> {
-    await delay();
-    const original = casesState.find(c => c.id === id);
-    if (!original) throw new Error('Case not found');
-    const duplicated: CaseItem = {
-      ...original,
-      id: `case-${Date.now()}`,
-      caseNumber: `${original.caseNumber}-COPY`,
-      patientName: `${original.patientName} (Copy)`,
-      status: 'draft',
-      lastUpdated: 'Just now',
-    };
-    casesState = [duplicated, ...casesState];
-    return duplicated;
-  },
-
-  async runAnalysis(id: string): Promise<CaseItem> {
-    await delay(350);
-    const index = casesState.findIndex(c => c.id === id);
-    if (index === -1) throw new Error('Case not found');
-
-    const score = Math.round((88 + Math.random() * 9) * 10) / 10;
-    const updated: CaseItem = {
-      ...casesState[index],
-      status: 'completed',
-      score,
-      confidenceInterval: [Math.round((score - 1.8) * 10) / 10, Math.round((score + 1.8) * 10) / 10],
-      needsAttention: false,
-      attentionReason: undefined,
-      lastUpdated: 'Just now',
-      domainScores: [
-        { domain: 'Occlusal Relationship', score: Math.round(score + 1), maxScore: 100, weight: 35, status: 'optimal', summary: 'Automated 3D occlusion evaluation complete.' },
-        { domain: 'Skeletal Symmetry', score: Math.round(score - 1), maxScore: 100, weight: 25, status: 'optimal', summary: 'Craniofacial midline alignment verified.' },
-        { domain: 'Soft Tissue Harmony', score: Math.round(score), maxScore: 100, weight: 25, status: 'optimal', summary: 'Facial profile contour harmony within normal limits.' },
-        { domain: 'Airway Volumetric Safety', score: Math.round(score - 2), maxScore: 100, weight: 15, status: 'optimal', summary: 'Minimum cross sectional area evaluated.' },
-      ]
-    };
-    casesState[index] = updated;
-    return updated;
+    return await apiFetch<RadiologicalObservationRecord>(
+      `/cases/${encodeURIComponent(caseId)}/clinical/radiology/${encodeURIComponent(obsId)}/verify`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status, amendedText }),
+        ...options,
+      }
+    );
   },
 
   // Users APIs
@@ -236,245 +939,85 @@ export const api = {
     return [...mockRubricVersions];
   },
 
-  // Copilot APIs
-  async getConversations(): Promise<CopilotConversation[]> {
-    await delay();
-    return [...conversationsState];
+  // =========================================================================
+  // Copilot APIs (Phase 4: OP-22 to OP-26)
+  // =========================================================================
+
+  /**
+   * OP-22: List persistent copilot conversations
+   */
+  async getConversations(options?: ApiFetchOptions): Promise<CopilotConversation[]> {
+    return await apiFetch<CopilotConversation[]>('/copilot/conversations', {
+      method: 'GET',
+      ...options,
+    });
   },
 
-  async createConversation(title: string, caseId?: string): Promise<CopilotConversation> {
-    await delay();
-    const targetCase = caseId ? casesState.find(c => c.id === caseId) : undefined;
-    const newConvo: CopilotConversation = {
-      id: `conv-${Date.now()}`,
-      title,
-      caseId,
-      caseName: targetCase ? `${targetCase.patientName} (${targetCase.caseNumber})` : 'All Cases (Global)',
-      createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      updatedAt: 'Just now',
-      messages: []
-    };
-    conversationsState = [newConvo, ...conversationsState];
-    return newConvo;
+  /**
+   * Retrieve a single conversation with full persisted message history
+   */
+  async getConversation(id: string, options?: ApiFetchOptions): Promise<CopilotConversation> {
+    if (!id) throw new ApiError(400, 'Conversation ID is required.', 'BAD_REQUEST');
+    return await apiFetch<CopilotConversation>(`/copilot/conversations/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      ...options,
+    });
   },
 
-  async renameConversation(id: string, title: string): Promise<boolean> {
-    await delay();
-    const idx = conversationsState.findIndex(c => c.id === id);
-    if (idx !== -1) {
-      conversationsState[idx].title = title;
-      return true;
-    }
-    return false;
+  /**
+   * OP-23: Create a new persistent copilot conversation
+   */
+  async createConversation(
+    title: string,
+    caseId?: string,
+    options?: ApiFetchOptions
+  ): Promise<CopilotConversation> {
+    return await apiFetch<CopilotConversation>('/copilot/conversations', {
+      method: 'POST',
+      body: JSON.stringify({ title, caseId }),
+      ...options,
+    });
   },
 
-  async deleteConversation(id: string): Promise<boolean> {
-    await delay();
-    conversationsState = conversationsState.filter(c => c.id !== id);
-    return true;
+  /**
+   * OP-24: Rename an existing copilot conversation
+   */
+  async renameConversation(id: string, title: string, options?: ApiFetchOptions): Promise<boolean> {
+    if (!id) throw new ApiError(400, 'Conversation ID is required.', 'BAD_REQUEST');
+    if (!title?.trim()) throw new ApiError(400, 'Conversation title cannot be empty.', 'BAD_REQUEST');
+    return await apiFetch<boolean>(`/copilot/conversations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ title: title.trim() }),
+      ...options,
+    });
   },
 
-  async sendMessage(convoId: string, text: string): Promise<CopilotMessage> {
-    await delay(350);
-    const convo = conversationsState.find(c => c.id === convoId);
-    if (!convo) throw new Error('Conversation not found');
+  /**
+   * OP-25: Delete a copilot conversation
+   */
+  async deleteConversation(id: string, options?: ApiFetchOptions): Promise<boolean> {
+    if (!id) throw new ApiError(400, 'Conversation ID is required.', 'BAD_REQUEST');
+    return await apiFetch<boolean>(`/copilot/conversations/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      ...options,
+    });
+  },
 
-    const targetCase = convo.caseId ? casesState.find(c => c.id === convo.caseId) : casesState[0];
-
-    const userMsg: CopilotMessage = {
-      id: `msg-${Date.now()}-u`,
-      role: 'user',
-      content: text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    convo.messages.push(userMsg);
-
-    const queryClean = text.trim();
-    const queryLower = queryClean.toLowerCase();
-    const caseName = targetCase ? targetCase.patientName : 'Eleanor Vance';
-    const caseNum = targetCase ? targetCase.caseNumber : 'CAS-8821';
-    const isGreeting = /^hi\b|^hello\b|^hey\b/i.test(queryClean);
-
-    let responseText = `Analysis for query: "${queryClean}" scoped to case ${caseName} (${caseNum}). Computerized cephalometric landmarks and 3D surface mesh alignment confirm stability within the 95% confidence interval per SADIE Protocol v3.2.`;
-    let findingsList = [
-      { text: 'Adherence verified against operative transcription and CAD/CAM surgical plan', badge: 'Op Note' },
-      { text: 'Histopathology examination confirms benign tissue morphology with negative surgical margins', badge: 'Pathology' },
-      { text: 'Procedural benchmarks remain compliant with NSQIP quality standards', badge: 'NSQIP' }
-    ];
-    let recText = 'Patient records reflect low complication risk (Low (2.4%)). Continue planned clinical protocol.';
-    let stat1 = 'Mean Error: 0.38 mm';
-    let stat2 = 'Volume Delta: +18.2%';
-    let stat3 = 'Confidence: 97.4%';
-    let cardSummary = 'No critical anatomical interference or adverse bony displacement detected.';
-
-    if (isGreeting) {
-      responseText = "Hello! I am SADIE, your clinical AI assistant for maxillofacial radiomics and surgical evaluations. How can I assist your case review today?";
-    } else if (queryLower.includes('summary') || queryLower.includes('executive')) {
-      responseText = `Executive Surgical Summary for ${caseName} (${caseNum}): Underwent successful bimaxillary osteotomy with Le Fort I advancement (4.5mm) and BSSO setback. Occlusion is class I with overjet normalized to 2.1mm and overbite 1.8mm. Airway volume expanded by +28.4% without condylar sag.`;
-      findingsList = [
-        { text: 'Maxillary advancement 4.5mm executed within 0.2mm of CAD/CAM intermediate splint', badge: 'CAD/CAM' },
-        { text: 'Mandibular setback with counter-clockwise rotation normalized ANB to +2.7°', badge: 'Ceph' },
-        { text: 'Retroglossal airway minimum cross-sectional area increased from 82 mm² to 142 mm²', badge: 'Airway' }
-      ];
-      recText = 'Surgical objectives achieved. Advance patient to phase-2 orthodontic detailing.';
-      stat1 = 'Score: 94.6%';
-      stat2 = 'Airway: +28.4%';
-      stat3 = 'Overjet: 2.1 mm';
-      cardSummary = 'Optimal anatomical correction achieved across skeletal, dental, and airway domains.';
-    } else if (queryLower.includes('anomaly') || queryLower.includes('alert') || queryLower.includes('displacement')) {
-      responseText = `Anomaly Detection Scanner: Zero critical anatomical anomalies detected across multiplanar CT volume. Bilateral condyles seated concentric in glenoid fossae (<0.2mm variance). 4-hole L-plates and bicortical screws demonstrate rigid osseointegration without osteotomy gap non-union.`;
-      findingsList = [
-        { text: 'Condylar centric relation verified; zero rotational sag or posterior subluxation', badge: 'TMJ' },
-        { text: 'Rigid fixation integrity: no plate bending, screw loosening, or micro-motion', badge: 'Hardware' },
-        { text: 'Inferior alveolar nerve canal intact with >2.0mm osseous clearance from osteotomy cuts', badge: 'Neuro' }
-      ];
-      recText = 'No clinical intervention needed. Hardware remains fully stable.';
-      stat1 = 'Hardware Sag: 0.0 mm';
-      stat2 = 'Condylar Delta: 0.18 mm';
-      stat3 = 'Risk: < 0.5%';
-      cardSummary = 'Zero hardware displacement or condylar torque identified on volumetric scan.';
-    } else if (queryLower.includes('predictive') || queryLower.includes('forecast') || queryLower.includes('relapse')) {
-      responseText = `Predictive Analytics Model (24-Month Long-Term Stability): Projected relapse probability is 2.8% (95% CI: 1.6% - 3.9%). Biomechanical bone remodeling indicates robust osteogenesis at maxillary downfracture sites. Soft tissue profile concordance projected at 95.2%.`;
-      findingsList = [
-        { text: 'Biomechanical bone remodeling simulation predicts cortical bridging within 12 weeks', badge: 'Biomech' },
-        { text: 'Soft-tissue nasolabial projection stability estimated at 96.1% at 24 months', badge: 'Aesthetics' },
-        { text: 'Airway volumetric stability forecast remains consistent with low OSA risk profile', badge: 'Airway' }
-      ];
-      recText = 'Standard nighttime retention protocol recommended to preserve arch alignment.';
-      stat1 = 'Relapse Risk: 2.8%';
-      stat2 = 'Remodeling: 98.4%';
-      stat3 = 'Confidence: 96.2%';
-      cardSummary = 'High long-term stability projected with negligible risk of skeletal relapse.';
-    } else if (queryLower.includes('imaging') || queryLower.includes('vector') || queryLower.includes('plane')) {
-      responseText = `3D Imaging Vector Analysis: Maxillary occlusal plane inclination is 8.4° relative to the Frankfort Horizontal reference plane. Transverse roll deviation is 0.2° (within 0.5° clinical tolerance). Facial midline concordance with Menton is 0.3mm.`;
-      findingsList = [
-        { text: 'Occlusal plane pitch: 8.4° (Target: 8.0° ± 1.5°)', badge: 'Vector' },
-        { text: 'Transverse roll discrepancy: 0.2° (Threshold: < 0.8°)', badge: 'Symmetry' },
-        { text: 'Skeletal midline deviation (ANS-Me to N-Ba): 0.3 mm', badge: 'Midline' }
-      ];
-      recText = '3D surface alignment verifies optimal multiplanar orientation.';
-      stat1 = 'Pitch: 8.4°';
-      stat2 = 'Roll: 0.2°';
-      stat3 = 'Yaw: 0.1°';
-      cardSummary = 'Transverse and sagittal vectors align with planned CAD/CAM parameters.';
-    } else if (queryLower.includes('landmark') || queryLower.includes('sella') || queryLower.includes('nasion')) {
-      responseText = `Automated 3D Landmark Detection: 24 cephalometric landmarks identified with deep convolutional mesh regression (mean Euclidean error 0.22mm). SNA: 82.1°, SNB: 79.4°, ANB: 2.7°, Pogonion advancement: +4.2mm, Menton deviation: 0.2mm.`;
-      findingsList = [
-        { text: 'Sella-Nasion-A Point (SNA): 82.1° (Pre-op 77.2° -> Normal Range 80-84°)', badge: 'Skeletal' },
-        { text: 'Sella-Nasion-B Point (SNB): 79.4° (Pre-op 83.5° -> Normal Range 78-82°)', badge: 'Skeletal' },
-        { text: 'A Point-Nasion-B Point (ANB): 2.7° (Class I skeletal relationship normalized)', badge: 'Skeletal' }
-      ];
-      recText = 'All landmarks validated against Steiner and Tweed cephalometric norms.';
-      stat1 = 'SNA: 82.1°';
-      stat2 = 'SNB: 79.4°';
-      stat3 = 'ANB: +2.7°';
-      cardSummary = 'Automated 3D coordinates confirmed within 95% confidence intervals.';
-    } else if (queryLower.includes('rubric') || queryLower.includes('scoring') || queryLower.includes('criteria')) {
-      responseText = `Rubric Scoring Suggestions (NSQIP & OMFS Consensus v3.2): Occlusal Relationship: 96/100 (Optimal), Skeletal Symmetry: 93/100 (Optimal), Soft Tissue Harmony: 95/100 (Optimal), Airway Volumetric Safety: 94/100 (Optimal). Composite SADIE Outcome Score: 94.6%.`;
-      findingsList = [
-        { text: 'Domain 1 (Occlusal): 96 pts - Class I molar & canine relation, normalized overjet', badge: 'Domain 1' },
-        { text: 'Domain 2 (Symmetry): 93 pts - Midline deviation under 0.5mm across all reference planes', badge: 'Domain 2' },
-        { text: 'Domain 3 (Airway): 94 pts - Significant expansion of retroglossal volume', badge: 'Domain 3' }
-      ];
-      recText = 'Score meets criteria for Level-1 surgical excellence certification.';
-      stat1 = 'Score: 94.6%';
-      stat2 = 'Rubric: Level-1';
-      stat3 = 'Adherence: 98.2%';
-      cardSummary = 'Objective evaluation confirms optimal compliance with all clinical rubrics.';
-    } else if (queryLower.includes('treatment') || queryLower.includes('recommendation') || queryLower.includes('engine')) {
-      responseText = `Evidence-Based Treatment Recommendations: 1. Initiate light Class III guiding elastics (3/16", 4.5 oz) for 3 weeks to reinforce condylar seating. 2. Prescribe non-chewing soft diet for 4 additional weeks. 3. Perform 6-month CBCT follow-up for volumetric airway confirmation.`;
-      findingsList = [
-        { text: 'Neuromuscular rehabilitation protocol indicated for masticatory muscle adaptation', badge: 'Therapy' },
-        { text: 'Physical therapy jaw exercises recommended starting week 7', badge: 'Rehab' },
-        { text: 'Follow-up diagnostic radiographic assessment at 6 and 12 months', badge: 'Protocol' }
-      ];
-      recText = 'Follow standard post-operative management protocol with elastics guidance.';
-      stat1 = 'Protocol: Phase-2';
-      stat2 = 'Elastics: 3/16" 4.5oz';
-      stat3 = 'Review: 6 Months';
-      cardSummary = 'Treatment plan calibrated to maximize long-term skeletal and dental stability.';
-    } else if (queryLower.includes('literature') || queryLower.includes('pubmed') || queryLower.includes('nsqip')) {
-      responseText = `Integrated Clinical Literature Search: Synthesized evidence from 18 multi-center clinical trials (J Oral Maxillofac Surg, Int J Oral Maxillofac Surg). Relapse rates for rigid internal fixation in bimaxillary osteotomies average 3.1% ± 1.4%. Patient outcome exceeds peer benchmark thresholds.`;
-      findingsList = [
-        { text: 'Proffit et al. (2024): Skeletal stability hierarchy confirms maxillary impaction/advancement has >90% predictability', badge: 'Literature' },
-        { text: 'Reyneke & Ferretti: Rigid bicortical fixation reduces sagittal relapse to under 1.0mm in 96% of cases', badge: 'Evidence' },
-        { text: 'NSQIP OMFS Quality Advisory: Surgical site infection rate in clean-contaminated osteotomies is <1.2%', badge: 'NSQIP' }
-      ];
-      recText = 'Current clinical course is strongly supported by high-level evidence (Level-1A).';
-      stat1 = 'Articles: 18 Studies';
-      stat2 = 'Stability: >95%';
-      stat3 = 'Evidence: Level-1A';
-      cardSummary = 'Surgical procedure and outcome strongly corroborated by contemporary OMFS literature.';
-    }
-
-    // Generate intelligent AI response matching the exact structure from the user's images
-    const aiResponse: CopilotMessage = {
-      id: `msg-${Date.now()}-a`,
-      role: 'assistant',
-      content: responseText,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      thinkingTrace: {
-        duration: '2.4s',
-        isFinished: true,
-        searched: [
-          { label: 'Patient CBCT Archive' },
-          { label: 'Operative Transcription' },
-          { label: 'Cephalometric Norms v3.2' },
-          { label: 'NSQIP Clinical Rubric' }
-        ],
-        steps: [
-          `Finding patient DICOM scan: ${caseName}_PostOp_CBCT.dcm...`,
-          `Calculating 3D cephalometric landmarks (SNA, SNB, Pog, Menton)...`,
-          `Calculating airway volumetric clearance and minimum cross-sectional area...`,
-          `Verifying procedural benchmarks against NSQIP criteria...`,
-          `Synthesizing clinical evaluation decision recommendation...`
-        ]
-      },
-      clinicalDossier: {
-        primarySources: [
-          {
-            badge: 'Op Note',
-            category: 'Operative Note',
-            title: 'Operative Transcription (Section 4)',
-            subtitle: `Surgical Registry • Verified`
-          },
-          {
-            badge: 'Pathology',
-            category: 'Pathology Record',
-            title: 'Surgical Histopathology Report',
-            subtitle: 'Pathology Accession PATH-2026-4491'
-          },
-          {
-            badge: 'NSQIP',
-            category: 'Quality Standard',
-            title: 'NSQIP Quality Standard Benchmark',
-            subtitle: 'National Surgical Quality Advisory'
-          }
-        ],
-        title: `${queryClean}: Clinical Evaluation`,
-        scopedCaseName: caseName,
-        scopedCaseId: caseNum,
-        findings: findingsList,
-        contextNote: 'Grounded in all standard dossier records and quality metrics for this case.',
-        recommendation: recText
-      },
-      nestedCard: {
-        title: 'Evaluator Finding Summary',
-        badge: 'Passed Level-1 Rubric',
-        stat1,
-        stat2,
-        stat3,
-        summary: cardSummary
-      },
-      suggestions: [
-        'Scan for anatomical anomalies',
-        'Forecast 24-month relapse risk',
-        'Check NSQIP rubric domain scores'
-      ]
-    };
-
-    convo.messages.push(aiResponse);
-    convo.updatedAt = 'Just now';
-    return aiResponse;
-  }
+  /**
+   * OP-26: Send a message in a conversation and receive intent-routed response
+   */
+  async sendMessage(
+    convoId: string,
+    text: string,
+    options?: ApiFetchOptions & { caseId?: string }
+  ): Promise<CopilotMessage> {
+    if (!convoId) throw new ApiError(400, 'Conversation ID is required.', 'BAD_REQUEST');
+    if (!text?.trim()) throw new ApiError(400, 'Message text cannot be empty.', 'BAD_REQUEST');
+    const { caseId, ...fetchOptions } = options || {};
+    return await apiFetch<CopilotMessage>(`/copilot/conversations/${encodeURIComponent(convoId)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ text: text.trim(), caseId }),
+      ...fetchOptions,
+    });
+  },
 };

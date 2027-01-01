@@ -22,6 +22,18 @@ CMF trauma management spans complex anatomical zones (orbit, zygoma, mandible, m
 
 ---
 
+## 🩺 Immediate Post-Operative Trauma Rubric (Surgeon Review Pending)
+
+A separate, user-supplied **Immediate Post-Operative Maxillofacial Trauma Rubric** is documented at [`references/Rubrics/Immediate_PostOp_Maxillofacial_Trauma_Rubric.md`](references/Rubrics/Immediate_PostOp_Maxillofacial_Trauma_Rubric.md). It covers mandibular, ZMC/zygomatic arch, orbital, Le Fort, NOE, and frontal/panfacial fracture groups, with clinical and radiological assessment factors, three grade descriptors, and a PACU-to-Day-3 bedside red-flag checklist.
+
+The non-scoring capture contract is defined in [`schemas/immediate_postop_assessment_record.schema.json`](schemas/immediate_postop_assessment_record.schema.json). It stores attributed raw clinical/radiological observations and separate red-flag events; it deliberately has no grade, aggregate score, or PASS/FAIL fields.
+
+**This rubric is a draft pending surgeon approval.** It is a distinct immediate-postoperative workflow and does not silently replace the Phase 05 candidate rubric or the existing eight-domain evaluator. Until written clinical sign-off is recorded, the application may store/display the rubric and capture raw attributed observations, but must not assign clinical grades, calculate totals/means/overall PASS-FAIL, train a clinical model against it, or provide revision/treatment decisions from it. The worked scorecard in the source is example content, not patient data or validated ground truth.
+
+The source includes an example aggregate score (29/30, mean 2.90, "OPTIMAL / PASS"), which conflicts with ADRAB's current prohibition on unvalidated composite scores. This must be resolved explicitly with the surgeon before any aggregation is implemented.
+
+---
+
 ## 📐 Architecture & Pipeline
 
 ```mermaid
@@ -118,18 +130,26 @@ scripts/slicer/
 
 ```
 adrab/
+├── api/                             # Vercel serverless API route handlers
+├── backend/                         # Backend services, config, DB adapters, migrations & tests
+│   └── db/migrations/               # PostgreSQL / Supabase SQL migrations (001–007)
 ├── data/
 │   ├── candidate_rubrics/           # Multi-chapter surgical evidence tables
 │   ├── phase_05_candidate_rubric.csv # 8-domain CMF clinical evaluation rubric
 │   └── synthetic_cases/             # Diverse synthetic validation cases (CASE-SYN01 to SYN06)
-├── references/                      # Clinical reference notes & extraction logs
-├── reports/                         # Detailed milestone reports (Phase 01 through Phase 07F)
+├── references/
+│   ├── Rubrics/
+│   │   └── Immediate_PostOp_Maxillofacial_Trauma_Rubric.md # Surgeon-review-pending immediate post-op rubric
+│   └── Books/                        # Clinical reference notes & extraction logs
+├── reports/                         # Backend integration notes and milestone reports
+│   ├── immediate_postop_backend_integration_plan.md
 │   ├── phase_06c_integration_report.md
 │   ├── phase_07a_imaging_pipeline_report.md
 │   └── phase_07f_slicer_integration_readiness_report.md
 ├── schemas/
 │   ├── treatment_outcome_case.schema.json    # JSON Schema (Draft-07) for CMF case records
-│   └── imaging_evidence_output.schema.json   # JSON Schema for Slicer imaging evidence
+│   ├── imaging_evidence_output.schema.json   # JSON Schema for Slicer imaging evidence
+│   └── immediate_postop_observation.schema.json # Non-scoring post-op observation contract
 ├── scripts/
 │   └── slicer/                      # 3D Slicer executable integration scripts
 ├── src/
@@ -177,3 +197,52 @@ python scripts/slicer/slicer_launcher.py --check-environment
     "slicer_version": "5.12.4",
     "has_mrml": true,
     "vtk_version": "9.6.2"
+  }
+}
+```
+
+---
+
+### 3. Full-Stack Web Application & API Development
+
+The ADRAB platform includes a React/TypeScript frontend (`src/`) integrated with a persistent Node.js/TypeScript backend API (`api/`, `backend/`).
+
+#### 3.1 Install Dependencies
+```bash
+npm install
+```
+
+#### 3.2 Environment Configuration
+```bash
+# Copy template (defaults to SQLite persistence and local storage for offline development)
+cp .env.example .env
+```
+
+#### 3.3 Verified Local Execution Workflow
+The verified local development path runs the backend API server and Vite frontend server concurrently:
+
+```bash
+# Terminal 1: Start the Local Backend API Server (Port 3000)
+npm run dev:api
+
+# Terminal 2: Start the Frontend Development Server (Port 5173)
+npm run dev
+```
+*How it works:*
+1. `npm run dev:api` executes `backend/dev-server.ts` via `tsx`, serving all Vercel serverless functions in `api/` on `http://localhost:3000`.
+2. `npm run dev` starts the Vite dev server on `http://localhost:5173`.
+3. Vite's proxy (`vite.config.ts`) transparently forwards all `/api/*` browser requests to `http://localhost:3000`, ensuring zero CORS friction and matching production URL routing.
+
+*(Note: In Vercel cloud deployments or when using `vercel dev`, Vercel natively serves both the frontend SPA and the serverless functions in `api/` on port 3000).*
+
+#### 3.4 Quality & Test Suites
+```bash
+# Backend integration test suite (24 test files)
+npm run test:backend
+
+# Python algorithmic & clinical pipeline suite
+python -m pytest tests/
+
+# Type check & production bundle build
+npm run build
+```

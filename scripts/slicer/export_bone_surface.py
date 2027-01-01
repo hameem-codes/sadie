@@ -27,7 +27,21 @@ import os
 import sys
 import json
 import argparse
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Tuple
+
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from scripts.slicer.inspect_ct_volume import is_supported_volume_input, SUPPORTED_VOLUME_EXTENSIONS
+
+SUPPORTED_MESH_EXTENSIONS: Tuple[str, ...] = (".vtk", ".stl")
+
+
+def is_supported_mesh_output(output_mesh_path: str) -> bool:
+    """Returns True only for surface mesh formats exported cleanly by this VTK writer."""
+    lower = output_mesh_path.strip().lower()
+    return any(lower.endswith(ext) for ext in SUPPORTED_MESH_EXTENSIONS)
 
 def export_surface_in_slicer(
     input_path: str,
@@ -52,6 +66,24 @@ def export_surface_in_slicer(
         return {
             "execution_status": "INPUT_FILE_NOT_FOUND",
             "error_message": f"Input volume not found: {input_path}"
+        }
+
+    if not is_supported_volume_input(input_path):
+        return {
+            "execution_status": "UNSUPPORTED_FORMAT",
+            "error_message": (
+                f"Unsupported volume format for '{os.path.basename(input_path)}'. "
+                f"Supported: {list(SUPPORTED_VOLUME_EXTENSIONS)}"
+            )
+        }
+
+    if not is_supported_mesh_output(output_mesh_path):
+        return {
+            "execution_status": "UNSUPPORTED_FORMAT",
+            "error_message": (
+                f"Unsupported mesh output format for '{os.path.basename(output_mesh_path)}'. "
+                f"Supported: {list(SUPPORTED_MESH_EXTENSIONS)}"
+            )
         }
 
     # Load master CT volume
@@ -86,8 +118,16 @@ def export_surface_in_slicer(
         thresh.SetOutputScalarTypeToUnsignedChar()
         thresh.Update()
 
-        # Update segment representation
+        # Wrap binary labelmap in vtkOrientedImageData with IJK->RAS geometry from master volume
         labelmap = thresh.GetOutput()
+        if hasattr(vtkSegmentationCore, "vtkOrientedImageData") and hasattr(master_volume, "GetIJKToRASMatrix"):
+            ijk_to_ras = vtk.vtkMatrix4x4()
+            master_volume.GetIJKToRASMatrix(ijk_to_ras)
+            oriented_labelmap = vtkSegmentationCore.vtkOrientedImageData()
+            oriented_labelmap.ShallowCopy(labelmap)
+            oriented_labelmap.SetGeometryFromImageToWorldMatrix(ijk_to_ras)
+            labelmap = oriented_labelmap
+
         segment.AddRepresentation(
             vtkSegmentationCore.vtkSegmentationConverter.GetSegmentationBinaryLabelmapRepresentationName(),
             labelmap
@@ -107,12 +147,17 @@ def export_surface_in_slicer(
                 "error_message": f"No bone surface generated within threshold range [{lower_threshold_hu}, {upper_threshold_hu}] HU."
             }
 
-        # Write PolyData surface mesh to disk
+        # Write PolyData surface mesh to disk (.stl or .vtk)
         os.makedirs(os.path.dirname(os.path.abspath(output_mesh_path)), exist_ok=True)
-        writer = vtk.vtkPolyDataWriter()
+        lower_mesh = output_mesh_path.strip().lower()
+        if lower_mesh.endswith(".stl"):
+            writer = vtk.vtkSTLWriter()
+            writer.SetFileTypeToBinary()
+        else:
+            writer = vtk.vtkPolyDataWriter()
+            writer.SetFileTypeToBinary()
         writer.SetFileName(output_mesh_path)
         writer.SetInputData(poly_data)
-        writer.SetFileTypeToBinary()
         write_success = writer.Write() == 1
 
         if not write_success:
@@ -169,6 +214,18 @@ def run_export_pipeline(
 
     if os.path.abspath(input_path) == os.path.abspath(output_mesh_path) or os.path.abspath(input_path) == os.path.abspath(output_json_path):
         raise ValueError("Destination output paths must not be identical to source input scan path.")
+
+    if not is_supported_volume_input(input_path):
+        raise ValueError(
+            f"Unsupported imaging volume format for '{os.path.basename(input_path)}'. "
+            f"Supported: {', '.join(SUPPORTED_VOLUME_EXTENSIONS)}"
+        )
+
+    if not is_supported_mesh_output(output_mesh_path):
+        raise ValueError(
+            f"Unsupported surface mesh format for '{os.path.basename(output_mesh_path)}'. "
+            f"Supported: {', '.join(SUPPORTED_MESH_EXTENSIONS)}"
+        )
 
     try:
         import slicer  # type: ignore
